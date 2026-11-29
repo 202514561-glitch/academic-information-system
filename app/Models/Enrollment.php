@@ -276,6 +276,69 @@ class Enrollment
         return (int) $stmt->fetchColumn() > 0;
     }
 
+    // Check if student's program matches section's program
+    public function studentProgramMatchesSection(
+        int $studentId,
+        int $sectionId
+    ): bool {
+        $sql = "SELECT COUNT(*)
+                FROM students
+                INNER JOIN sections
+                    ON students.program_id = sections.program_id
+                WHERE students.student_id = ?
+                  AND sections.section_id = ?";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            $studentId,
+            $sectionId
+        ]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    // Check if section has reached its capacity
+    public function isSectionFull(
+        int $sectionId,
+        int $excludeEnrollmentId = 0
+    ): bool {
+        $sql = "SELECT
+                    sections.capacity,
+                    (
+                        SELECT COUNT(*)
+                        FROM enrollments
+                        WHERE enrollments.section_id = sections.section_id
+                          AND enrollments.enrollment_status
+                              IN ('pending', 'approved')
+                          AND (
+                              ? = 0
+                              OR enrollments.enrollment_id != ?
+                          )
+                    ) AS current_enrollment
+                FROM sections
+                WHERE sections.section_id = ?
+                LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            $excludeEnrollmentId,
+            $excludeEnrollmentId,
+            $sectionId
+        ]);
+
+        $section = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        // Treat a nonexistent section as unavailable
+        if (!$section) {
+            return true;
+        }
+
+        return (int) $section['current_enrollment']
+            >= (int) $section['capacity'];
+    }
+
     // Get selected subject IDs
     public function getEnrollmentSubjectIds(int $enrollmentId): array
     {
@@ -364,5 +427,51 @@ class Enrollment
 
             throw $e;
         }
+    }
+
+    // Get complete enrollment history of a student
+    public function getStudentHistory(int $studentId): array
+    {
+        $sql = "SELECT
+                    enrollments.enrollment_id,
+                    enrollments.enrollment_date,
+                    enrollments.enrollment_status,
+                    sections.section_code,
+                    semesters.semester_name,
+                    school_years.school_year,
+                    GROUP_CONCAT(
+                        DISTINCT CONCAT(
+                            subjects.subject_code,
+                            ' - ',
+                            subjects.subject_name
+                        )
+                        ORDER BY subjects.subject_code
+                        SEPARATOR ', '
+                    ) AS enrolled_subjects
+                FROM enrollments
+                INNER JOIN sections
+                    ON enrollments.section_id = sections.section_id
+                INNER JOIN semesters
+                    ON enrollments.semester_id = semesters.semester_id
+                INNER JOIN school_years
+                    ON semesters.school_year_id = school_years.school_year_id
+                LEFT JOIN enrollment_details
+                    ON enrollments.enrollment_id = enrollment_details.enrollment_id
+                LEFT JOIN subjects
+                    ON enrollment_details.subject_id = subjects.subject_id
+                WHERE enrollments.student_id = ?
+                GROUP BY
+                    enrollments.enrollment_id,
+                    enrollments.enrollment_date,
+                    enrollments.enrollment_status,
+                    sections.section_code,
+                    semesters.semester_name,
+                    school_years.school_year
+                ORDER BY enrollments.enrollment_date DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$studentId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

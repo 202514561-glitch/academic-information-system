@@ -1,6 +1,8 @@
+
 <?php
 /** @var string $title */
 /** @var array $student */
+/** @var array $enrollmentHistory */
 ?>
 
 <section class="students-container">
@@ -8,7 +10,7 @@
     <div class="students-header">
         <div>
             <h1>Student Details</h1>
-            <p>View complete student information.</p>
+            <p>View complete student information and enrollment history.</p>
         </div>
     </div>
 
@@ -72,6 +74,82 @@
             <strong>Student Status:</strong>
             <?= htmlspecialchars($student['student_status']) ?>
         </p>
+
+        <h2>Enrollment History</h2>
+
+        <?php if (!empty($enrollmentHistory)): ?>
+
+            <div style="overflow-x: auto;">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>School Year</th>
+                            <th>Semester</th>
+                            <th>Section</th>
+                            <th>Enrolled Subjects</th>
+                            <th>Enrollment Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <?php foreach ($enrollmentHistory as $history): ?>
+
+                            <tr>
+                                <td>
+                                    <?= htmlspecialchars($history['school_year'] ?? 'N/A') ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($history['semester_name'] ?? 'N/A') ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($history['section_code'] ?? 'N/A') ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($history['enrolled_subjects'] ?? 'No subjects') ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars(
+                                        date(
+                                            'M d, Y',
+                                            strtotime($history['enrollment_date'])
+                                        )
+                                    ) ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars(
+                                        ucfirst($history['enrollment_status'])
+                                    ) ?>
+                                </td>
+
+                                <td>
+                                    <a href="/AIS/enrollments/show?id=<?= (int) $history['enrollment_id'] ?>">
+                                        View Details
+                                    </a>
+                                </td>
+                            </tr>
+
+                        <?php endforeach; ?>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        <?php else: ?>
+
+            <p>No enrollment history found for this student.</p>
+
+        <?php endif; ?>
+
+        <br>
 
         <a href="/AIS/students">Back to Students</a>
 

@@ -1,15 +1,19 @@
+
 <?php
 
 require_once __DIR__ . '/../Core/BaseController.php';
 require_once __DIR__ . '/../Models/Student.php';
+require_once __DIR__ . '/../Models/Enrollment.php';
 
 class StudentController extends \BaseController
 {
     private \Student $student;
+    private \Enrollment $enrollment;
 
     public function __construct()
     {
         $this->student = new \Student();
+        $this->enrollment = new \Enrollment();
     }
 
     // Display all students
@@ -33,149 +37,150 @@ class StudentController extends \BaseController
             'programs' => $programs
         ]);
     }
-    
 
-     // Save new student
-public function store(): void
-{
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: /AIS/students');
-        exit;
+    // Save new student
+    public function store(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /AIS/students');
+            exit;
+        }
+
+        $data = [
+            'student_number' => trim($_POST['student_number'] ?? ''),
+            'first_name' => trim($_POST['first_name'] ?? ''),
+            'middle_name' => trim($_POST['middle_name'] ?? ''),
+            'last_name' => trim($_POST['last_name'] ?? ''),
+            'birth_date' => $_POST['birth_date'] ?? '',
+            'email' => trim($_POST['email'] ?? ''),
+            'contact_number' => trim($_POST['contact_number'] ?? ''),
+            'program_id' => (int) ($_POST['program_id'] ?? 0),
+            'student_status' => $_POST['student_status'] ?? 'regular'
+        ];
+
+        if (
+            $data['student_number'] === '' ||
+            $data['first_name'] === '' ||
+            $data['last_name'] === '' ||
+            $data['program_id'] <= 0
+        ) {
+            die('Please complete all required fields.');
+        }
+
+        try {
+            $this->student->create($data);
+
+            header('Location: /AIS/students');
+            exit;
+
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+
+            die('Unable to save student. Please check the information and try again.');
+        }
     }
 
-    $data = [
-        'student_number' => trim($_POST['student_number'] ?? ''),
-        'first_name' => trim($_POST['first_name'] ?? ''),
-        'middle_name' => trim($_POST['middle_name'] ?? ''),
-        'last_name' => trim($_POST['last_name'] ?? ''),
-        'birth_date' => $_POST['birth_date'] ?? '',
-        'email' => trim($_POST['email'] ?? ''),
-        'contact_number' => trim($_POST['contact_number'] ?? ''),
-        'program_id' => (int) ($_POST['program_id'] ?? 0),
-        'student_status' => $_POST['student_status'] ?? 'regular'
-    ];
+    // View student details and enrollment history
+    public function show(int $id): void
+    {
+        $student = $this->student->getStudentDetails($id);
 
-    // Validate required fields
-    if (
-        $data['student_number'] === '' ||
-        $data['first_name'] === '' ||
-        $data['last_name'] === '' ||
-        $data['program_id'] <= 0
-    ) {
-        die('Please complete all required fields.');
+        if (!$student) {
+            http_response_code(404);
+            echo "Student not found.";
+            return;
+        }
+
+        // Get student's complete enrollment history
+        $enrollmentHistory = $this->enrollment->getStudentHistory($id);
+
+        $this->view('students/show', [
+            'title' => 'Student Details - AIS',
+            'student' => $student,
+            'enrollmentHistory' => $enrollmentHistory
+        ]);
     }
 
-    try {
-        $this->student->create($data);
+    // Display Edit Student form
+    public function edit(int $id): void
+    {
+        $student = $this->student->find($id);
 
-        header('Location: /AIS/students');
-        exit;
+        if (!$student) {
+            http_response_code(404);
+            echo "Student not found.";
+            return;
+        }
 
-    } catch (PDOException $e) {
-        error_log($e->getMessage());
+        $programs = $this->student->getPrograms();
 
-        die('Unable to save student. Please check the information and try again.');
-    }
-}
-
-// View student details
-public function show(int $id): void
-{
-    $student = $this->student->getStudentDetails($id);
-
-    if (!$student) {
-        http_response_code(404);
-        echo "Student not found.";
-        return;
+        $this->view('students/edit', [
+            'title' => 'Edit Student - AIS',
+            'student' => $student,
+            'programs' => $programs
+        ]);
     }
 
-    $this->view('students/show', [
-        'title' => 'Student Details - AIS',
-        'student' => $student
-    ]);
-}
-// Display Edit Student form
-public function edit(int $id): void
-{
-    $student = $this->student->find($id);
+    // Process Student Update
+    public function update(int $id): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /AIS/students');
+            exit;
+        }
 
-    if (!$student) {
-        http_response_code(404);
-        echo "Student not found.";
-        return;
+        $data = [
+            'student_number' => trim($_POST['student_number'] ?? ''),
+            'first_name' => trim($_POST['first_name'] ?? ''),
+            'middle_name' => trim($_POST['middle_name'] ?? ''),
+            'last_name' => trim($_POST['last_name'] ?? ''),
+            'birth_date' => $_POST['birth_date'] ?? '',
+            'email' => trim($_POST['email'] ?? ''),
+            'contact_number' => trim($_POST['contact_number'] ?? ''),
+            'program_id' => (int) ($_POST['program_id'] ?? 0),
+            'student_status' => $_POST['student_status'] ?? 'regular'
+        ];
+
+        if (
+            $data['student_number'] === '' ||
+            $data['first_name'] === '' ||
+            $data['last_name'] === '' ||
+            $data['program_id'] <= 0
+        ) {
+            die('Please complete all required fields.');
+        }
+
+        try {
+            $this->student->update($id, $data);
+
+            header('Location: /AIS/students');
+            exit;
+
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+
+            die('Unable to update student. Please try again.');
+        }
     }
 
-    $programs = $this->student->getPrograms();
+    // Delete student
+    public function delete(int $id): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /AIS/students');
+            exit;
+        }
 
-    $this->view('students/edit', [
-        'title' => 'Edit Student - AIS',
-        'student' => $student,
-        'programs' => $programs
-    ]);
-}
+        try {
+            $this->student->delete($id);
 
-// Process Student Update
-public function update(int $id): void
-{
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: /AIS/students');
-        exit;
+            header('Location: /AIS/students');
+            exit;
+
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+
+            die('Unable to delete student. Please try again.');
+        }
     }
-
-    $data = [
-        'student_number' => trim($_POST['student_number'] ?? ''),
-        'first_name' => trim($_POST['first_name'] ?? ''),
-        'middle_name' => trim($_POST['middle_name'] ?? ''),
-        'last_name' => trim($_POST['last_name'] ?? ''),
-        'birth_date' => $_POST['birth_date'] ?? '',
-        'email' => trim($_POST['email'] ?? ''),
-        'contact_number' => trim($_POST['contact_number'] ?? ''),
-        'program_id' => (int) ($_POST['program_id'] ?? 0),
-        'student_status' => $_POST['student_status'] ?? 'regular'
-    ];
-
-    if (
-        $data['student_number'] === '' ||
-        $data['first_name'] === '' ||
-        $data['last_name'] === '' ||
-        $data['program_id'] <= 0
-    ) {
-        die('Please complete all required fields.');
-    }
-
-    try {
-        $this->student->update($id, $data);
-
-        header('Location: /AIS/students');
-        exit;
-
-    } catch (PDOException $e) {
-        error_log($e->getMessage());
-
-        die('Unable to update student. Please try again.');
-    }
-}
-
-// Delete student
-public function delete(int $id): void
-{
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: /AIS/students');
-        exit;
-    }
-
-    try {
-        $this->student->delete($id);
-
-        header('Location: /AIS/students');
-        exit;
-
-    } catch (PDOException $e) {
-        error_log($e->getMessage());
-
-        die('Unable to delete student. Please try again.');
-    }
-}
-
-
 }

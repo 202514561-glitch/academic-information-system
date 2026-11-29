@@ -75,6 +75,19 @@ class EnrollmentController extends \BaseController
             return;
         }
 
+        // Validate student program and section program
+        if (!$this->enrollment->studentProgramMatchesSection($studentId, $sectionId)) {
+            echo "
+                <h3>Program Mismatch</h3>
+                <p>
+                    The selected section does not belong to the student's program.
+                    Please select a section under the correct program.
+                </p>
+                <a href='/AIS/enrollments/create'>Go Back</a>
+            ";
+            return;
+        }
+
         // Prevent duplicate enrollment
         if ($this->enrollment->hasExistingEnrollment($studentId, $semesterId)) {
             echo "
@@ -82,6 +95,19 @@ class EnrollmentController extends \BaseController
                 <p>
                     This student already has a pending or approved
                     enrollment for this semester.
+                </p>
+                <a href='/AIS/enrollments/create'>Go Back</a>
+            ";
+            return;
+        }
+
+        // Validate section capacity
+        if ($this->enrollment->isSectionFull($sectionId)) {
+            echo "
+                <h3>Section Full</h3>
+                <p>
+                    The selected section has reached its maximum capacity.
+                    Please select another section.
                 </p>
                 <a href='/AIS/enrollments/create'>Go Back</a>
             ";
@@ -250,9 +276,28 @@ class EnrollmentController extends \BaseController
             return;
         }
 
+        // Validate student program and section program
+        if (!$this->enrollment->studentProgramMatchesSection($studentId, $sectionId)) {
+            echo "The selected section does not belong to the student's program.";
+            return;
+        }
+
         // Prevent duplicate enrollment, excluding current record
         if ($this->enrollment->hasOtherEnrollment($id, $studentId, $semesterId)) {
             echo "This student already has a pending or approved enrollment for this semester.";
+            return;
+        }
+
+        // Validate section capacity, excluding current enrollment
+        if ($this->enrollment->isSectionFull($sectionId, $id)) {
+            echo "
+                <h3>Section Full</h3>
+                <p>
+                    The selected section has reached its maximum capacity.
+                    Please select another section.
+                </p>
+                <a href='/AIS/enrollments/edit?id={$id}'>Go Back</a>
+            ";
             return;
         }
 
