@@ -397,7 +397,7 @@ class Stylesheet
 
             $good_mime_type = true;
             if (isset($http_response_header) && !$this->_dompdf->getQuirksmode()) {
-                foreach ($http_response_header as $_header) {
+                foreach ((array) $http_response_header as $_header) {
                     if (preg_match("@Content-Type:\s*([\w/]+)@i", $_header, $matches) &&
                         ($matches[1] !== "text/css")
                     ) {
