@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../app/Controllers/HomeController.php';
@@ -9,6 +8,15 @@ require_once __DIR__ . '/../app/Controllers/StudentController.php';
 require_once __DIR__ . '/../app/Controllers/DepartmentController.php';
 require_once __DIR__ . '/../app/Controllers/ProgramController.php';
 require_once __DIR__ . '/../app/Controllers/SubjectController.php';
+require_once __DIR__ . '/../app/Controllers/CurriculumController.php';
+require_once __DIR__ . '/../app/Controllers/ClassScheduleController.php';
+require_once __DIR__ . '/../app/Controllers/AcademicCalendarController.php';
+require_once __DIR__ . '/../app/Controllers/GradeController.php';
+require_once __DIR__ . '/../app/Controllers/AssessmentController.php';
+require_once __DIR__ . '/../app/Controllers/PaymentController.php';
+require_once __DIR__ . '/../app/Controllers/ReceiptController.php';
+require_once __DIR__ . '/../app/Controllers/BalanceMonitoringController.php';
+require_once __DIR__ . '/../app/Controllers/PaymentHistoryController.php';
 
 
 $router = new \Router();
@@ -20,6 +28,17 @@ $studentController = new \StudentController();
 $departmentController = new \DepartmentController();
 $programController = new \ProgramController();
 $subjectController = new \SubjectController();
+$curriculumController = new \CurriculumController();
+$classScheduleController = new \ClassScheduleController();
+$academicCalendarController = new \AcademicCalendarController();
+$gradeController = new \GradeController();
+$assessmentController = new \AssessmentController();
+$paymentController = new \PaymentController();
+$receiptController = new \ReceiptController();
+$balanceMonitoringController = new \BalanceMonitoringController();
+$paymentHistoryController = new \PaymentHistoryController();
+
+
 
 // Home route (Public)
 $router->get('/', function () use ($homeController) {
@@ -363,6 +382,297 @@ $router->post('/enrollments/update', function () {
     $controller = new \EnrollmentController();
     $controller->update();
 });
+// Curriculum Management
+
+// Display Curriculum
+$router->get('/curriculum', function () use ($curriculumController) {
+    \AuthMiddleware::handle();
+    $curriculumController->index();
+});
+
+// Add Curriculum Page
+$router->get('/curriculum/create', function () use ($curriculumController) {
+    \AuthMiddleware::handle();
+    $curriculumController->create();
+});
+
+// Store Curriculum
+$router->post('/curriculum/store', function () use ($curriculumController) {
+    \AuthMiddleware::handle();
+    $curriculumController->store();
+});
+
+// Edit Curriculum Page
+$router->get('/curriculum/edit', function () use ($curriculumController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/curriculum');
+        exit;
+    }
+
+    $curriculumController->edit($id);
+});
+
+// Update Curriculum
+$router->post('/curriculum/update', function () use ($curriculumController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/curriculum');
+        exit;
+    }
+
+    $curriculumController->update($id);
+});
+
+// Delete Curriculum
+$router->post('/curriculum/delete', function () use ($curriculumController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_POST['curriculum_id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/curriculum');
+        exit;
+    }
+
+    $curriculumController->delete($id);
+});
+// Class Scheduling Management
+
+// Display Class Schedules
+$router->get('/class-schedules', function () use ($classScheduleController) {
+    $classScheduleController->index();
+});
+
+// Add Class Schedule Page
+$router->get('/class-schedules/create', function () use ($classScheduleController) {
+    $classScheduleController->create();
+});
+
+// Store New Class Schedule
+$router->post('/class-schedules/store', function () use ($classScheduleController) {
+    $classScheduleController->store();
+});
+
+// Edit Class Schedule Page
+$router->get('/class-schedules/edit', function () use ($classScheduleController) {
+    $classScheduleController->edit();
+});
+
+// Update Class Schedule
+$router->post('/class-schedules/update', function () use ($classScheduleController) {
+    $classScheduleController->update();
+});
+
+// Delete Class Schedule
+$router->post('/class-schedules/delete', function () use ($classScheduleController) {
+    $classScheduleController->delete();
+});
+// Academic Calendar Management
+
+// Display Academic Calendar
+$router->get('/academic-calendar', function () use ($academicCalendarController) {
+    $academicCalendarController->index();
+});
+
+// Add Academic Event Page
+$router->get('/academic-calendar/create', function () use ($academicCalendarController) {
+    $academicCalendarController->create();
+});
+
+// Store New Academic Event
+$router->post('/academic-calendar/store', function () use ($academicCalendarController) {
+    $academicCalendarController->store();
+});
+
+// Edit Academic Event Page
+$router->get('/academic-calendar/edit', function () use ($academicCalendarController) {
+    $academicCalendarController->edit();
+});
+
+// Update Academic Event
+$router->post('/academic-calendar/update', function () use ($academicCalendarController) {
+    $academicCalendarController->update();
+});
+
+// Delete Academic Event
+$router->post('/academic-calendar/delete', function () use ($academicCalendarController) {
+    $academicCalendarController->delete();
+});
+// Grade Management
+
+// Display Grades
+$router->get('/grades', function () use ($gradeController) {
+    $gradeController->index();
+});
+
+// Grade Encoding Page
+$router->get('/grades/create', function () use ($gradeController) {
+    $gradeController->create();
+});
+
+// Store Grade
+$router->post('/grades/store', function () use ($gradeController) {
+    $gradeController->store();
+});
+
+// Edit Grade Page
+$router->get('/grades/edit', function () use ($gradeController) {
+    $gradeController->edit();
+});
+
+// Update Grade
+$router->post('/grades/update', function () use ($gradeController) {
+    $gradeController->update();
+});
+
+// Delete Grade
+$router->post('/grades/delete', function () use ($gradeController) {
+    $gradeController->delete();
+});
+
+// Academic Standing
+$router->get('/grades/academic-standing', function () use ($gradeController) {
+    $gradeController->academicStanding();
+});
+
+// Report of Grades
+$router->get('/grades/report-of-grades', function () use ($gradeController) {
+    $gradeController->reportOfGrades();
+});
+
+// Assessment of Fees
+
+// Create Assessment Controller
+$assessmentController = new \AssessmentController();
+
+// Display Assessments
+$router->get('/assessments', function () use ($assessmentController) {
+    \AuthMiddleware::handle();
+    $assessmentController->index();
+});
+
+// Add Assessment Page
+$router->get('/assessments/create', function () use ($assessmentController) {
+    \AuthMiddleware::handle();
+    $assessmentController->create();
+});
+
+// Store Assessment
+$router->post('/assessments/store', function () use ($assessmentController) {
+    \AuthMiddleware::handle();
+    $assessmentController->store();
+});
+
+// Edit Assessment Page
+$router->get('/assessments/edit', function () use ($assessmentController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/assessments');
+        exit;
+    }
+
+    $assessmentController->edit();
+});
+
+// Update Assessment
+$router->post('/assessments/update', function () use ($assessmentController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/assessments');
+        exit;
+    }
+
+    $assessmentController->update();
+});
+
+// Delete Assessment
+$router->post('/assessments/delete', function () use ($assessmentController) {
+    \AuthMiddleware::handle();
+    $assessmentController->delete();
+});
+
+// Payment Management Routes
+
+$router->get('/payments', function () use ($paymentController) {
+    \AuthMiddleware::handle();
+    $paymentController->index();
+});
+
+$router->get('/payments/create', function () use ($paymentController) {
+    \AuthMiddleware::handle();
+    $paymentController->create();
+});
+
+$router->post('/payments/store', function () use ($paymentController) {
+    \AuthMiddleware::handle();
+    $paymentController->store();
+});
+
+$router->get('/payments/edit', function () use ($paymentController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/payments');
+        exit;
+    }
+
+    $paymentController->edit();
+});
+
+$router->post('/payments/update', function () use ($paymentController) {
+    \AuthMiddleware::handle();
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        header('Location: /AIS/payments');
+        exit;
+    }
+
+    $paymentController->update();
+});
+
+$router->post('/payments/delete', function () use ($paymentController) {
+    \AuthMiddleware::handle();
+    $paymentController->delete();
+});
+
+// Official Receipt PDF
+
+$router->get('/payments/receipt', function () use ($receiptController) {
+    \AuthMiddleware::handle();
+
+    $receiptController->generate();
+});
+
+// Balance Monitoring
+
+$router->get('/payments/balance-monitoring', function () use ($balanceMonitoringController) {
+    \AuthMiddleware::handle();
+    $balanceMonitoringController->index();
+});
+
+// Payment History
+$router->get('/payments/history', function () use ($paymentHistoryController) {
+    \AuthMiddleware::handle();
+    $paymentHistoryController->index();
+});
+
 
 
 return $router;
