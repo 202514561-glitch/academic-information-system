@@ -1,62 +1,92 @@
+
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Bootstrap the application
-|--------------------------------------------------------------------------
-| Defines paths, loads Composer (dompdf) and registers a simple
-| autoloader so classes under /app no longer need require_once.
-*/
+/**
+ * AIS Application Bootstrap
+ */
 
-define('BASE_PATH', dirname(__DIR__));
-
-// URL prefix the app is served under ('/AIS' on XAMPP, '' when the project is the web root)
-$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-define('BASE_URL', ($requestPath === '/AIS' || str_starts_with($requestPath, '/AIS/')) ? '/AIS' : '');
-
-// Views and controllers use hard-coded "/AIS/..." links. When the app is not
-// served under /AIS, rewrite them (HTML output and redirect headers) on the fly.
-if (BASE_URL === '') {
-    ob_start(fn(string $html) => preg_replace(
-        ['#(["\'(=])/AIS/#', '#(["\'(=])/AIS(?=["\'\s)])#'],
-        ['$1/', '$1/'],
-        $html
-    ));
-    header_register_callback(function () {
-        foreach (headers_list() as $h) {
-            if (preg_match('#^Location:\s*/AIS(/.*)?$#i', $h, $m)) {
-                header('Location: ' . ($m[1] ?? '/'), true);
-            }
-        }
-    });
+// Project root directory.
+if (!defined('BASE_PATH')) {
+    define('BASE_PATH', dirname(__DIR__));
 }
 
-// Composer dependencies (run `composer install` if vendor/ is missing)
-$composer = BASE_PATH . '/vendor/autoload.php';
-if (!file_exists($composer)) {
-    http_response_code(500);
-    exit('Dependencies missing. Run "composer install" in the project root.');
+if (!defined('APP_PATH')) {
+    define('APP_PATH', BASE_PATH . '/app');
 }
-require_once $composer;
 
-// App classes live in the global namespace; find them by file name in /app
-spl_autoload_register(function (string $class): void {
-    static $map = null;
+/**
+ * Load Composer dependencies when available.
+ * This also supports packages such as Dompdf.
+ */
+$composerAutoload = BASE_PATH . '/vendor/autoload.php';
 
-    if ($map === null) {
-        $map = [];
-        $it = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator(BASE_PATH . '/app', FilesystemIterator::SKIP_DOTS)
-        );
-        foreach ($it as $file) {
-            if ($file->getExtension() === 'php') {
-                $map[$file->getBasename('.php')] = $file->getPathname();
-            }
+if (is_file($composerAutoload)) {
+    require_once $composerAutoload;
+}
+
+/**
+ * AIS class autoloader.
+ *
+ * Automatically searches:
+ * - app/Http/Controllers/
+ * - app/Http/Middleware/
+ * - app/Models/
+ * - app/Support/
+ */
+$autoloadDirectories = [
+    APP_PATH . '/Http/Controllers',
+    APP_PATH . '/Http/Middleware',
+    APP_PATH . '/Models',
+    APP_PATH . '/Support',
+];
+
+$classMap = [];
+
+foreach ($autoloadDirectories as $directory) {
+
+    if (!is_dir($directory)) {
+        continue;
+    }
+
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator(
+            $directory,
+            FilesystemIterator::SKIP_DOTS
+        )
+    );
+
+    foreach ($iterator as $file) {
+
+        if (!$file->isFile()) {
+            continue;
+        }
+
+        if (strtolower($file->getExtension()) !== 'php') {
+            continue;
+        }
+
+        // Use the PHP filename as the global class name.
+        $className = $file->getBasename('.php');
+
+        $classMap[$className] = $file->getPathname();
+    }
+}
+
+/**
+ * Register the AIS autoloader.
+ */
+spl_autoload_register(
+    function (string $class) use ($classMap): void {
+
+        // This autoloader handles global AIS classes.
+        $class = ltrim($class, '\\');
+
+        if (str_contains($class, '\\')) {
+            return;
+        }
+
+        if (isset($classMap[$class])) {
+            require_once $classMap[$class];
         }
     }
-
-    $name = ltrim($class, '\\');
-    if (isset($map[$name])) {
-        require_once $map[$name];
-    }
-});
+);

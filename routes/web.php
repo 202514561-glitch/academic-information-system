@@ -281,90 +281,73 @@ $router->post('/subjects/delete', function () use ($subjectController) {
     $subjectController->delete();
 });
 
-// Section Management
-$router->get('/sections', function () {
-    require_once __DIR__ . '/../app/Controllers/SectionController.php';
-    (new \SectionController())->index();
-});
-
-$router->get('/sections/create', function () {
-    require_once __DIR__ . '/../app/Controllers/SectionController.php';
-    (new \SectionController())->create();
-});
-
-$router->post('/sections/store', function () {
-    require_once __DIR__ . '/../app/Controllers/SectionController.php';
-    (new \SectionController())->store();
-});
-
-$router->get('/sections/edit', function () {
-    require_once __DIR__ . '/../app/Controllers/SectionController.php';
-    (new \SectionController())->edit();
-});
-
-$router->post('/sections/update', function () {
-    require_once __DIR__ . '/../app/Controllers/SectionController.php';
-    (new \SectionController())->update();
-});
-
-$router->post('/sections/delete', function () {
-    require_once __DIR__ . '/../app/Controllers/SectionController.php';
-    (new \SectionController())->delete();
-});
-
 
 // Enrollment Management
 
 $router->get('/enrollments', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->index();
+    (new \EnrollmentController())->index();
 });
 
 $router->get('/enrollments/create', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->create();
+    (new \EnrollmentController())->create();
 });
 
 $router->post('/enrollments/store', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->store();
+    (new \EnrollmentController())->store();
 });
 
 $router->get('/enrollments/show', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->show();
+    (new \EnrollmentController())->show();
 });
-
 
 $router->post('/enrollments/update-status', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->updateStatus();
+    (new \EnrollmentController())->updateStatus();
 });
 
-
 $router->get('/enrollments/edit', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->edit();
+    (new \EnrollmentController())->edit();
 });
 
 $router->post('/enrollments/update', function () {
-    require_once __DIR__ . '/../app/Controllers/EnrollmentController.php';
-
-    $controller = new \EnrollmentController();
-    $controller->update();
+    (new \EnrollmentController())->update();
 });
+
+
+ // Section Management
+
+$router->get('/sections', function () {
+    \AuthMiddleware::handle();
+    (new \SectionController())->index();
+});
+
+$router->get('/sections/create', function () {
+    \AuthMiddleware::handle();
+    (new \SectionController())->create();
+});
+
+$router->post('/sections/store', function () {
+    \AuthMiddleware::handle();
+    (new \SectionController())->store();
+});
+
+$router->get('/sections/edit', function () {
+    \AuthMiddleware::handle();
+    (new \SectionController())->edit();
+});
+
+$router->post('/sections/update', function () {
+    \AuthMiddleware::handle();
+    (new \SectionController())->update();
+});
+
+$router->post('/sections/delete', function () {
+    \AuthMiddleware::handle();
+    (new \SectionController())->delete();
+});
+
+
+
+
 // Curriculum Management
 
 // Display Curriculum
