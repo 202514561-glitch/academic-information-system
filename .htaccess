@@ -1,4 +1,4 @@
+# Send everything through /public (Laravel-style document root)
 RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.php [QSA,L]
+RewriteRule ^$ public/ [L]
+RewriteRule (.*) public/$1 [L]

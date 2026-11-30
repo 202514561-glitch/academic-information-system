@@ -1,22 +1,5 @@
 <?php
 
-require_once __DIR__ . '/../app/Controllers/HomeController.php';
-require_once __DIR__ . '/../app/Controllers/AuthController.php';
-require_once __DIR__ . '/../app/Controllers/DashboardController.php';
-require_once __DIR__ . '/../app/Core/AuthMiddleware.php';
-require_once __DIR__ . '/../app/Controllers/StudentController.php';
-require_once __DIR__ . '/../app/Controllers/DepartmentController.php';
-require_once __DIR__ . '/../app/Controllers/ProgramController.php';
-require_once __DIR__ . '/../app/Controllers/SubjectController.php';
-require_once __DIR__ . '/../app/Controllers/CurriculumController.php';
-require_once __DIR__ . '/../app/Controllers/ClassScheduleController.php';
-require_once __DIR__ . '/../app/Controllers/AcademicCalendarController.php';
-require_once __DIR__ . '/../app/Controllers/GradeController.php';
-require_once __DIR__ . '/../app/Controllers/AssessmentController.php';
-require_once __DIR__ . '/../app/Controllers/PaymentController.php';
-require_once __DIR__ . '/../app/Controllers/ReceiptController.php';
-require_once __DIR__ . '/../app/Controllers/BalanceMonitoringController.php';
-require_once __DIR__ . '/../app/Controllers/PaymentHistoryController.php';
 
 
 $router = new \Router();

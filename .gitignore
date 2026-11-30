@@ -1,1 +1,8 @@
-config/config.php
+/vendor/
+/config/config.php
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+.env
