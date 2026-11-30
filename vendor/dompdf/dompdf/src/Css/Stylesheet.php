@@ -10,7 +10,6 @@ use DOMElement;
 use DOMXPath;
 use Dompdf\Css\Content\Url;
 use Dompdf\Dompdf;
-use Dompdf\Exception;
 use Dompdf\FontMetrics;
 use Dompdf\Frame\FrameTree;
 use Dompdf\Helpers;

@@ -1,4 +1,6 @@
 {
     "claudeCodeChat.permissions.yoloMode": true,
-    "intelephense.files.exclude": ["**/vendor/**"]
+    "php.problems.exclude": {
+        "vendor/**": true
+    }
 }
