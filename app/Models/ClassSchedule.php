@@ -315,4 +315,89 @@ class ClassSchedule
 
         return $stmt->execute([$id]);
     }
+    // ==========================================
+    // STUDENT PORTAL - MY CLASS SCHEDULE
+    // ==========================================
+
+    public function getMySchedule(int $userId): array
+    {
+        $sql = "
+            SELECT DISTINCT
+                cs.schedule_id,
+                sub.subject_code,
+                sub.subject_name,
+                sub.units,
+                sec.section_code,
+                f.employee_number,
+                f.first_name AS faculty_first_name,
+                f.last_name AS faculty_last_name,
+                cs.room,
+                cs.start_time,
+                cs.end_time,
+
+                (
+                    SELECT GROUP_CONCAT(
+                        csd.day_of_week
+                        ORDER BY FIELD(
+                            csd.day_of_week,
+                            'Monday', 'Tuesday', 'Wednesday',
+                            'Thursday', 'Friday', 'Saturday', 'Sunday'
+                        )
+                        SEPARATOR ', '
+                    )
+                    FROM class_schedule_days csd
+                    WHERE csd.schedule_id = cs.schedule_id
+                ) AS days,
+
+                sem.semester_name,
+                sy.school_year
+
+            FROM students s
+
+            INNER JOIN enrollments e
+                ON s.student_id = e.student_id
+
+            INNER JOIN enrollment_details ed
+                ON e.enrollment_id = ed.enrollment_id
+
+            INNER JOIN sections sec
+                ON e.section_id = sec.section_id
+
+            INNER JOIN class_schedules cs
+                ON cs.section_id = e.section_id
+                AND cs.subject_id = ed.subject_id
+
+            INNER JOIN subjects sub
+                ON cs.subject_id = sub.subject_id
+
+            INNER JOIN faculty f
+                ON cs.faculty_id = f.faculty_id
+
+            INNER JOIN semesters sem
+                ON e.semester_id = sem.semester_id
+
+            INNER JOIN school_years sy
+                ON sem.school_year_id = sy.school_year_id
+
+            WHERE s.user_id = ?
+                AND e.enrollment_status = 'approved'
+
+            ORDER BY
+                FIELD(
+                    (
+                        SELECT MIN(csd2.day_of_week)
+                        FROM class_schedule_days csd2
+                        WHERE csd2.schedule_id = cs.schedule_id
+                    ),
+                    'Monday', 'Tuesday', 'Wednesday',
+                    'Thursday', 'Friday', 'Saturday', 'Sunday'
+                ),
+                cs.start_time
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

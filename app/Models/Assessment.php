@@ -1,7 +1,6 @@
 
 <?php
 
-
 class Assessment
 {
     private PDO $db;
@@ -11,7 +10,9 @@ class Assessment
         $this->db = \Database::connect();
     }
 
-    // Get all assessments
+    /**
+     * Get all assessments.
+     */
     public function getAll(): array
     {
         $sql = "
@@ -37,7 +38,9 @@ class Assessment
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Get approved enrollments
+    /**
+     * Get approved enrollments.
+     */
     public function getEnrollments(): array
     {
         $sql = "
@@ -61,7 +64,9 @@ class Assessment
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Find assessment
+    /**
+     * Find assessment.
+     */
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare("
@@ -77,7 +82,9 @@ class Assessment
         return $assessment ?: null;
     }
 
-    // Create assessment
+    /**
+     * Create assessment.
+     */
     public function create(array $data): bool
     {
         $stmt = $this->db->prepare("
@@ -97,7 +104,9 @@ class Assessment
         ]);
     }
 
-    // Update assessment
+    /**
+     * Update assessment.
+     */
     public function update(int $id, array $data): bool
     {
         $stmt = $this->db->prepare("
@@ -119,7 +128,9 @@ class Assessment
         ]);
     }
 
-    // Delete assessment
+    /**
+     * Delete assessment.
+     */
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare("
@@ -128,5 +139,68 @@ class Assessment
         ");
 
         return $stmt->execute([$id]);
+    }
+
+    /**
+     * Get assessments belonging to the logged-in student.
+     */
+    public function getMyAssessments(int $userId): array
+    {
+        $sql = "
+            SELECT
+                a.assessment_id,
+                a.total_amount,
+                a.assessment_date,
+                a.remarks,
+                e.enrollment_id,
+                e.enrollment_status,
+                sec.section_code,
+                sem.semester_name,
+                sy.school_year,
+
+                COALESCE(p.total_paid, 0) AS total_paid,
+
+                (
+                    a.total_amount - COALESCE(p.total_paid, 0)
+                ) AS remaining_balance
+
+            FROM students s
+
+            INNER JOIN enrollments e
+                ON s.student_id = e.student_id
+
+            INNER JOIN assessments a
+                ON e.enrollment_id = a.enrollment_id
+
+            INNER JOIN sections sec
+                ON e.section_id = sec.section_id
+
+            INNER JOIN semesters sem
+                ON e.semester_id = sem.semester_id
+
+            INNER JOIN school_years sy
+                ON sem.school_year_id = sy.school_year_id
+
+            LEFT JOIN (
+                SELECT
+                    assessment_id,
+                    SUM(amount_paid) AS total_paid
+                FROM payments
+                GROUP BY assessment_id
+            ) p
+                ON a.assessment_id = p.assessment_id
+
+            WHERE s.user_id = ?
+
+            ORDER BY
+                sy.school_year DESC,
+                sem.semester_name DESC,
+                a.assessment_date DESC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

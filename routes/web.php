@@ -667,6 +667,33 @@ $registerGet('/student-portal/grades', [5], function () use ($studentPortalContr
     $studentPortalController->grades();
 });
 
+
+ // My Assessment
+$registerGet('/student-portal/assessment', [5], function () use ($studentPortalController) {
+    $studentPortalController->assessments();
+});
+
+
+ // My Payments
+$registerGet('/student-portal/payments', [5], function () use ($studentPortalController) {
+    $studentPortalController->payments();
+});
+
+// Class Schedule
+$registerGet('/student-portal/class-schedule', [5], function () use ($studentPortalController) {
+    $studentPortalController->classSchedule();
+});
+
+// My Profile
+$registerGet('/student-portal/profile', [5], function () use ($studentPortalController) {
+    $studentPortalController->profile();
+});
+
+// Update/Edit Profile
+$registerPost('/student-portal/profile/update', [5], function () use ($studentPortalController) {
+    $studentPortalController->updateProfile();
+});
+
 // ==========================================
 // RETURN ROUTER
 // ==========================================

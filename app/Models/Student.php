@@ -1,3 +1,4 @@
+
 <?php
 
 class Student
@@ -26,7 +27,7 @@ class Student
 
         $stmt = $this->db->query($sql);
 
-        return $stmt->fetchAll();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // Get student by ID
@@ -34,12 +35,13 @@ class Student
     {
         $sql = "SELECT *
                 FROM students
-                WHERE student_id = :id";
+                WHERE student_id = :id
+                LIMIT 1";
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':id' => $id]);
 
-        return $stmt->fetch();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
     // Get active programs for student form
@@ -55,7 +57,7 @@ class Student
 
         $stmt = $this->db->query($sql);
 
-        return $stmt->fetchAll();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // Create a new student
@@ -120,10 +122,10 @@ class Student
             ':id' => $id
         ]);
 
-        return $stmt->fetch();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    // Update student information
+    // Update student information (Admin/Registrar)
     public function update(int $id, array $data): bool
     {
         $sql = "UPDATE students SET
@@ -171,17 +173,7 @@ class Student
     public function getMyProfile(int $userId): array|false
     {
         $sql = "SELECT
-                    s.student_id,
-                    s.user_id,
-                    s.student_number,
-                    s.first_name,
-                    s.middle_name,
-                    s.last_name,
-                    s.birth_date,
-                    s.email,
-                    s.contact_number,
-                    s.student_status,
-                    s.created_at,
+                    s.*,
                     p.program_code,
                     p.program_name,
                     d.department_name
@@ -199,6 +191,106 @@ class Student
             ':user_id' => $userId
         ]);
 
-        return $stmt->fetch();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Update only the logged-in student's editable profile fields.
+     *
+     * Protected fields:
+     * - first_name
+     * - last_name
+     * - student_number
+     * - program_id
+     * - student_status
+     * - user_id
+     */
+    public function updateMyProfile(int $userId, array $data): bool
+    {
+        $sql = "UPDATE students SET
+                    middle_name = :middle_name,
+                    birth_date = :birth_date,
+                    email = :email,
+                    contact_number = :contact_number,
+                    profile_picture = :profile_picture,
+
+                    sex_at_birth = :sex_at_birth,
+                    birth_place = :birth_place,
+                    civil_status = :civil_status,
+                    sexual_orientation = :sexual_orientation,
+                    gender_identity = :gender_identity,
+                    citizenship = :citizenship,
+                    religion = :religion,
+
+                    region = :region,
+                    province = :province,
+                    city = :city,
+                    barangay = :barangay,
+                    house_lot_no = :house_lot_no,
+                    street = NULL,
+                    zip_code = :zip_code
+
+                WHERE user_id = :user_id
+                LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+
+        return $stmt->execute([
+            ':middle_name' => ($data['middle_name'] ?? '') !== ''
+                ? $data['middle_name'] : null,
+
+            ':birth_date' => ($data['birth_date'] ?? '') !== ''
+                ? $data['birth_date'] : null,
+
+            ':email' => ($data['email'] ?? '') !== ''
+                ? $data['email'] : null,
+
+            ':contact_number' => ($data['contact_number'] ?? '') !== ''
+                ? $data['contact_number'] : null,
+
+            ':profile_picture' => ($data['profile_picture'] ?? '') !== ''
+                ? $data['profile_picture'] : null,
+
+            ':sex_at_birth' => ($data['sex_at_birth'] ?? '') !== ''
+                ? $data['sex_at_birth'] : null,
+
+            ':birth_place' => ($data['birth_place'] ?? '') !== ''
+                ? $data['birth_place'] : null,
+
+            ':civil_status' => ($data['civil_status'] ?? '') !== ''
+                ? $data['civil_status'] : null,
+
+            ':sexual_orientation' => ($data['sexual_orientation'] ?? '') !== ''
+                ? $data['sexual_orientation'] : null,
+
+            ':gender_identity' => ($data['gender_identity'] ?? '') !== ''
+                ? $data['gender_identity'] : null,
+
+            ':citizenship' => ($data['citizenship'] ?? '') !== ''
+                ? $data['citizenship'] : null,
+
+            ':religion' => ($data['religion'] ?? '') !== ''
+                ? $data['religion'] : null,
+
+            ':region' => ($data['region'] ?? '') !== ''
+                ? $data['region'] : null,
+
+            ':province' => ($data['province'] ?? '') !== ''
+                ? $data['province'] : null,
+
+            ':city' => ($data['city'] ?? '') !== ''
+                ? $data['city'] : null,
+
+            ':barangay' => ($data['barangay'] ?? '') !== ''
+                ? $data['barangay'] : null,
+
+            ':house_lot_no' => ($data['house_lot_no'] ?? '') !== ''
+                ? $data['house_lot_no'] : null,
+
+            ':zip_code' => ($data['zip_code'] ?? '') !== ''
+                ? $data['zip_code'] : null,
+
+            ':user_id' => $userId
+        ]);
     }
 }

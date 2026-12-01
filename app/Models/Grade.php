@@ -10,18 +10,20 @@ class Grade
         $this->db = \Database::connect();
     }
 
-    // Display all grades
+    /**
+     * Get all grades.
+     */
     public function getAll(): array
     {
         $sql = "
             SELECT
                 g.*,
-                ed.enrollment_id,
                 s.student_number,
                 s.first_name,
                 s.last_name,
                 sub.subject_code,
                 sub.subject_name,
+                sub.units,
                 sec.section_code
             FROM grades g
             INNER JOIN enrollment_details ed
@@ -34,110 +36,91 @@ class Grade
                 ON ed.subject_id = sub.subject_id
             INNER JOIN sections sec
                 ON e.section_id = sec.section_id
-            ORDER BY s.last_name ASC, sub.subject_code ASC
+            ORDER BY s.last_name, s.first_name, sub.subject_code
         ";
 
-        $stmt = $this->db->query($sql);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Get academic standing of all approved students
-    public function getAcademicStanding(): array
+    /**
+     * Get academic standing.
+     */
+    public function getAcademicStanding(int $userId): array
     {
         $sql = "
             SELECT
-                s.student_id,
-                s.student_number,
-                s.first_name,
-                s.last_name,
-                sec.section_code,
-
-                COUNT(ed.enrollment_detail_id) AS total_subjects,
-
+                COUNT(g.grade_id) AS total_subjects,
                 SUM(
                     CASE
                         WHEN g.remarks = 'PASSED' THEN 1
                         ELSE 0
                     END
                 ) AS passed_subjects,
-
                 SUM(
                     CASE
                         WHEN g.remarks = 'FAILED' THEN 1
                         ELSE 0
                     END
                 ) AS failed_subjects,
-
                 SUM(
                     CASE
-                        WHEN g.grade_id IS NULL THEN 1
+                        WHEN g.remarks = 'INCOMPLETE' THEN 1
                         ELSE 0
                     END
                 ) AS incomplete_subjects
-
-            FROM enrollments e
-
-            INNER JOIN students s
-                ON e.student_id = s.student_id
-
-            INNER JOIN sections sec
-                ON e.section_id = sec.section_id
-
+            FROM students s
+            INNER JOIN enrollments e
+                ON s.student_id = e.student_id
             INNER JOIN enrollment_details ed
                 ON e.enrollment_id = ed.enrollment_id
-
             LEFT JOIN grades g
                 ON ed.enrollment_detail_id = g.enrollment_detail_id
-
-            WHERE e.enrollment_status = 'approved'
-
-            GROUP BY
-                s.student_id,
-                s.student_number,
-                s.first_name,
-                s.last_name,
-                sec.section_id,
-                sec.section_code
-
-            ORDER BY
-                s.last_name ASC,
-                s.first_name ASC
+            WHERE s.user_id = ?
+              AND e.enrollment_status = 'approved'
         ";
 
-        $stmt = $this->db->query($sql);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
 
-        $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
-        foreach ($students as &$student) {
+        $failed = (int) ($result['failed_subjects'] ?? 0);
+        $incomplete = (int) ($result['incomplete_subjects'] ?? 0);
 
-            if ((int) $student['incomplete_subjects'] > 0) {
-                $student['academic_standing'] = 'INCOMPLETE';
-            } elseif ((int) $student['failed_subjects'] > 0) {
-                $student['academic_standing'] = 'AT RISK';
-            } else {
-                $student['academic_standing'] = 'GOOD STANDING';
-            }
+        if ($incomplete > 0) {
+            $result['standing'] = 'INCOMPLETE';
+        } elseif ($failed > 0) {
+            $result['standing'] = 'AT RISK';
+        } else {
+            $result['standing'] = 'GOOD STANDING';
         }
 
-        unset($student);
-
-        return $students;
+        return $result;
     }
 
-    // Get approved enrolled subjects available for grading
+    /**
+     * Get approved enrollment subjects for grade encoding.
+     */
     public function getEnrolledSubjects(): array
     {
         $sql = "
             SELECT
                 ed.enrollment_detail_id,
                 e.enrollment_id,
+                s.student_id,
                 s.student_number,
                 s.first_name,
                 s.last_name,
+                sub.subject_id,
                 sub.subject_code,
                 sub.subject_name,
-                sec.section_code
+                sub.units,
+                sec.section_code,
+                sem.semester_name,
+                sy.school_year
             FROM enrollment_details ed
             INNER JOIN enrollments e
                 ON ed.enrollment_id = e.enrollment_id
@@ -147,51 +130,84 @@ class Grade
                 ON ed.subject_id = sub.subject_id
             INNER JOIN sections sec
                 ON e.section_id = sec.section_id
+            INNER JOIN semesters sem
+                ON e.semester_id = sem.semester_id
+            INNER JOIN school_years sy
+                ON sem.school_year_id = sy.school_year_id
             WHERE e.enrollment_status = 'approved'
-            ORDER BY s.last_name ASC, sub.subject_code ASC
+            ORDER BY s.last_name, s.first_name, sub.subject_code
         ";
 
-        $stmt = $this->db->query($sql);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Find grade by ID
+    /**
+     * Find grade by ID.
+     */
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare("
+        $sql = "
             SELECT *
             FROM grades
             WHERE grade_id = ?
-        ");
+            LIMIT 1
+        ";
 
+        $stmt = $this->db->prepare($sql);
         $stmt->execute([$id]);
 
-        $grade = $stmt->fetch(PDO::FETCH_ASSOC);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $grade ?: null;
+        return $result ?: null;
     }
 
-    // Find grade by enrolled subject
-    public function findByEnrollmentDetail(int $id): ?array
+    /**
+     * Find grade by enrollment detail ID.
+     */
+    public function findByEnrollmentDetail(int $enrollmentDetailId): ?array
     {
-        $stmt = $this->db->prepare("
+        $sql = "
             SELECT *
             FROM grades
             WHERE enrollment_detail_id = ?
-        ");
+            LIMIT 1
+        ";
 
-        $stmt->execute([$id]);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$enrollmentDetailId]);
 
-        $grade = $stmt->fetch(PDO::FETCH_ASSOC);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $grade ?: null;
+        return $result ?: null;
     }
 
-    // Create grade
+    /**
+     * Create grade.
+     */
     public function create(array $data): bool
     {
-        $stmt = $this->db->prepare("
+        $midterm = isset($data['midterm']) && $data['midterm'] !== ''
+            ? (float) $data['midterm']
+            : null;
+
+        $final = isset($data['final']) && $data['final'] !== ''
+            ? (float) $data['final']
+            : null;
+
+        $finalGrade = null;
+        $gradeFigure = null;
+        $remarks = 'INCOMPLETE';
+
+        if ($midterm !== null && $final !== null) {
+            $finalGrade = round(($midterm * 0.50) + ($final * 0.50), 2);
+            $gradeFigure = $finalGrade;
+            $remarks = $finalGrade <= 3.00 ? 'PASSED' : 'FAILED';
+        }
+
+        $sql = "
             INSERT INTO grades (
                 enrollment_detail_id,
                 midterm,
@@ -199,23 +215,46 @@ class Grade
                 final_grade,
                 grade_figure,
                 remarks
-            ) VALUES (?, ?, ?, ?, ?, ?)
-        ");
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        ";
+
+        $stmt = $this->db->prepare($sql);
 
         return $stmt->execute([
             $data['enrollment_detail_id'],
-            $data['midterm'],
-            $data['final'],
-            $data['final_grade'],
-            $data['grade_figure'],
-            $data['remarks']
+            $midterm,
+            $final,
+            $finalGrade,
+            $gradeFigure,
+            $remarks
         ]);
     }
 
-    // Update grade
+    /**
+     * Update grade.
+     */
     public function update(int $id, array $data): bool
     {
-        $stmt = $this->db->prepare("
+        $midterm = isset($data['midterm']) && $data['midterm'] !== ''
+            ? (float) $data['midterm']
+            : null;
+
+        $final = isset($data['final']) && $data['final'] !== ''
+            ? (float) $data['final']
+            : null;
+
+        $finalGrade = null;
+        $gradeFigure = null;
+        $remarks = 'INCOMPLETE';
+
+        if ($midterm !== null && $final !== null) {
+            $finalGrade = round(($midterm * 0.50) + ($final * 0.50), 2);
+            $gradeFigure = $finalGrade;
+            $remarks = $finalGrade <= 3.00 ? 'PASSED' : 'FAILED';
+        }
+
+        $sql = "
             UPDATE grades
             SET
                 midterm = ?,
@@ -224,34 +263,37 @@ class Grade
                 grade_figure = ?,
                 remarks = ?
             WHERE grade_id = ?
-        ");
+        ";
+
+        $stmt = $this->db->prepare($sql);
 
         return $stmt->execute([
-            $data['midterm'],
-            $data['final'],
-            $data['final_grade'],
-            $data['grade_figure'],
-            $data['remarks'],
+            $midterm,
+            $final,
+            $finalGrade,
+            $gradeFigure,
+            $remarks,
             $id
         ]);
     }
 
-    // Delete grade
+    /**
+     * Delete grade.
+     */
     public function delete(int $id): bool
     {
-        $stmt = $this->db->prepare("
+        $sql = "
             DELETE FROM grades
             WHERE grade_id = ?
-        ");
+        ";
 
+        $stmt = $this->db->prepare($sql);
         return $stmt->execute([$id]);
     }
 
-    // ==========================================
-    // STUDENT PORTAL - MY GRADES
-    // GET GRADES OF THE LOGGED-IN STUDENT ONLY
-    // ==========================================
-
+    /**
+     * Get grades of the logged-in student.
+     */
     public function getMyGrades(int $userId): array
     {
         $sql = "
@@ -259,50 +301,35 @@ class Grade
                 s.student_number,
                 s.first_name,
                 s.last_name,
-
                 sub.subject_code,
                 sub.subject_name,
                 sub.units,
-
                 sec.section_code,
-
                 sem.semester_name,
                 sy.school_year,
-
                 e.enrollment_status,
-
                 g.midterm,
                 g.final,
                 g.final_grade,
                 g.grade_figure,
                 g.remarks
-
             FROM students s
-
             INNER JOIN enrollments e
                 ON s.student_id = e.student_id
-
             INNER JOIN enrollment_details ed
                 ON e.enrollment_id = ed.enrollment_id
-
             INNER JOIN subjects sub
                 ON ed.subject_id = sub.subject_id
-
             INNER JOIN sections sec
                 ON e.section_id = sec.section_id
-
             INNER JOIN semesters sem
                 ON e.semester_id = sem.semester_id
-
             INNER JOIN school_years sy
-                ON e.school_year_id = sy.school_year_id
-
+                ON sem.school_year_id = sy.school_year_id
             LEFT JOIN grades g
                 ON ed.enrollment_detail_id = g.enrollment_detail_id
-
             WHERE s.user_id = ?
               AND e.enrollment_status = 'approved'
-
             ORDER BY
                 sy.school_year DESC,
                 sem.semester_name DESC,

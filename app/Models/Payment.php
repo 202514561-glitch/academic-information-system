@@ -241,4 +241,79 @@ public function getRemainingBalance(
     );
 }
 
+    // ==========================================
+    // STUDENT PORTAL - MY PAYMENTS
+    // ==========================================
+
+    public function getMyPayments(int $userId): array
+    {
+        $sql = "
+            SELECT
+                p.payment_id,
+                p.receipt_number,
+                p.assessment_id,
+                p.amount_paid,
+                p.cash_received,
+                p.change_amount,
+                p.payment_reference,
+                p.payment_date,
+                p.payment_method,
+
+                a.total_amount AS assessed_amount,
+
+                s.student_number,
+                s.first_name,
+                s.last_name,
+
+                sec.section_code,
+                sem.semester_name,
+                sy.school_year,
+
+                COALESCE(pt.total_paid, 0) AS total_paid,
+
+                GREATEST(
+                    a.total_amount - COALESCE(pt.total_paid, 0),
+                    0
+                ) AS remaining_balance
+
+            FROM payments p
+
+            INNER JOIN assessments a
+                ON p.assessment_id = a.assessment_id
+
+            INNER JOIN enrollments e
+                ON a.enrollment_id = e.enrollment_id
+
+            INNER JOIN students s
+                ON e.student_id = s.student_id
+
+            INNER JOIN sections sec
+                ON e.section_id = sec.section_id
+
+            INNER JOIN semesters sem
+                ON e.semester_id = sem.semester_id
+
+            INNER JOIN school_years sy
+                ON sem.school_year_id = sy.school_year_id
+
+            LEFT JOIN (
+                SELECT
+                    assessment_id,
+                    SUM(amount_paid) AS total_paid
+                FROM payments
+                GROUP BY assessment_id
+            ) pt
+                ON a.assessment_id = pt.assessment_id
+
+            WHERE s.user_id = ?
+
+            ORDER BY p.payment_date DESC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 }
