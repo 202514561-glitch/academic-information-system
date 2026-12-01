@@ -71,55 +71,172 @@ function analyticsBarWidth(float $value, float $max): float
 
     </div>
 
-    <!-- ENROLLMENT STATUS -->
 
-    <div style="
-        border:1px solid #ddd;
-        border-radius:10px;
-        padding:20px;
-        margin-bottom:30px;
-    ">
+<!-- ENROLLMENT STATUS -->
 
-        <h3>Enrollment Status Distribution</h3>
+<div class="analytics-status-card">
 
-        <?php foreach ($statusData as $status => $count): ?>
+    <h3>Enrollment Status Distribution</h3>
+
+    <?php foreach ($statusData as $status => $count): ?>
+
+        <?php
+        $percentage = $totalEnrollments > 0
+            ? ($count / $totalEnrollments) * 100
+            : 0;
+
+        $percentage = max(0, min(100, $percentage));
+        ?>
+
+        <div class="analytics-status-item">
+
+            <div class="analytics-status-header">
+
+                <strong>
+                    <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
+                </strong>
+
+                <span>
+                    <?= number_format($count) ?>
+                    (<?= number_format($percentage, 1) ?>%)
+                </span>
+
+            </div>
+
+            <div class="analytics-progress-track">
+
+                <progress
+                    class="analytics-progress"
+                    value="<?= htmlspecialchars((string) $percentage, ENT_QUOTES, 'UTF-8') ?>"
+                    max="100">
+                    <?= number_format($percentage, 1) ?>%
+                </progress>
+
+            </div>
+
+        </div>
+
+    <?php endforeach; ?>
+
+</div>
+
+
+
+<!-- ENROLLMENT STATUS -->
+
+<div class="analytics-status-card">
+
+    <h3>Enrollment Status Distribution</h3>
+
+    <?php foreach ($statusData as $status => $count): ?>
+
+        <?php
+        $percentage = $totalEnrollments > 0
+            ? ($count / $totalEnrollments) * 100
+            : 0;
+
+        $percentage = max(0, min(100, $percentage));
+        ?>
+
+        <div class="analytics-status-item">
+
+            <div class="analytics-status-header">
+
+                <strong>
+                    <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
+                </strong>
+
+                <span>
+                    <?= number_format($count) ?>
+                    (<?= number_format($percentage, 1) ?>%)
+                </span>
+
+            </div>
+
+            <div class="analytics-progress-track">
+
+                <progress
+                    class="analytics-progress"
+                    value="<?= htmlspecialchars((string) $percentage, ENT_QUOTES, 'UTF-8') ?>"
+                    max="100">
+                    <?= number_format($percentage, 1) ?>%
+                </progress>
+
+            </div>
+
+        </div>
+
+    <?php endforeach; ?>
+
+</div>
+
+
+
+<!-- YEAR LEVEL ANALYTICS -->
+
+<div class="analytics-status-card">
+
+    <h3>Enrollment per Year Level</h3>
+
+    <?php
+    $maxYear = 0;
+
+    foreach ($yearLevelAnalytics as $item) {
+        $maxYear = max(
+            $maxYear,
+            (int) $item['total_enrollments']
+        );
+    }
+    ?>
+
+    <?php if (empty($yearLevelAnalytics)): ?>
+
+        <p>No year-level data available.</p>
+
+    <?php else: ?>
+
+        <?php foreach ($yearLevelAnalytics as $item): ?>
 
             <?php
-            $percentage = $totalEnrollments > 0
-                ? ($count / $totalEnrollments) * 100
+            $count = (int) $item['total_enrollments'];
+
+            $width = $maxYear > 0
+                ? ($count / $maxYear) * 100
                 : 0;
+
+            $width = max(0, min(100, $width));
             ?>
 
-            <div style="margin-bottom:20px;">
+            <div class="analytics-status-item">
 
-                <div style="
-                    display:flex;
-                    justify-content:space-between;
-                    margin-bottom:5px;
-                ">
+                <div class="analytics-status-header">
 
-                    <strong><?= htmlspecialchars($status) ?></strong>
+                    <strong>
+                        Year <?= htmlspecialchars(
+                            (string) $item['year_level'],
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>
+                    </strong>
 
                     <span>
                         <?= number_format($count) ?>
-                        (<?= number_format($percentage, 1) ?>%)
                     </span>
 
                 </div>
 
-                <div style="
-                    background:#eee;
-                    width:100%;
-                    height:22px;
-                    border-radius:5px;
-                    overflow:hidden;
-                ">
+                <div class="analytics-progress-track">
 
-                    <div style="
-                        background:#64748b;
-                        width:<?= $percentage ?>%;
-                        height:22px;
-                    "></div>
+                    <progress
+                        class="analytics-progress"
+                        value="<?= htmlspecialchars(
+                            (string) $width,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>"
+                        max="100">
+                        <?= number_format($width, 1) ?>%
+                    </progress>
 
                 </div>
 
@@ -127,315 +244,174 @@ function analyticsBarWidth(float $value, float $max): float
 
         <?php endforeach; ?>
 
-    </div>
+    <?php endif; ?>
 
-    <!-- PROGRAM ANALYTICS -->
+</div>
 
-    <div style="
-        border:1px solid #ddd;
-        border-radius:10px;
-        padding:20px;
-        margin-bottom:30px;
-    ">
 
-        <h3>Enrollment per Program</h3>
 
-        <?php
+<!-- SCHOOL YEAR ANALYTICS -->
 
-        $maxProgram = 0;
+<div class="analytics-status-card">
 
-        foreach ($programAnalytics as $item) {
-            $maxProgram = max(
-                $maxProgram,
-                (int) $item['total_enrollments']
-            );
-        }
+    <h3>Enrollment per School Year</h3>
 
-        ?>
+    <?php
+    $maxSchoolYear = 0;
 
-        <?php if (empty($programAnalytics)): ?>
+    foreach ($schoolYearAnalytics as $item) {
+        $maxSchoolYear = max(
+            $maxSchoolYear,
+            (int) $item['total_enrollments']
+        );
+    }
+    ?>
 
-            <p>No program enrollment data available.</p>
+    <?php if (empty($schoolYearAnalytics)): ?>
 
-        <?php else: ?>
+        <p>No school year data available.</p>
 
-            <?php foreach ($programAnalytics as $item): ?>
+    <?php else: ?>
 
-                <?php
-                $count = (int) $item['total_enrollments'];
-                $width = analyticsBarWidth($count, $maxProgram);
-                ?>
+        <?php foreach ($schoolYearAnalytics as $item): ?>
 
-                <div style="margin-bottom:20px;">
+            <?php
+            $count = (int) $item['total_enrollments'];
 
-                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        margin-bottom:5px;
-                    ">
+            $width = $maxSchoolYear > 0
+                ? ($count / $maxSchoolYear) * 100
+                : 0;
 
-                        <strong>
-                            <?= htmlspecialchars($item['program_code']) ?>
-                            -
-                            <?= htmlspecialchars($item['program_name']) ?>
-                        </strong>
+            $width = max(0, min(100, $width));
+            ?>
 
-                        <span><?= number_format($count) ?></span>
+            <div class="analytics-status-item">
 
-                    </div>
+                <div class="analytics-status-header">
 
-                    <div style="
-                        background:#eee;
-                        height:22px;
-                        border-radius:5px;
-                        overflow:hidden;
-                    ">
+                    <strong>
+                        <?= htmlspecialchars(
+                            (string) $item['school_year'],
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>
+                    </strong>
 
-                        <div style="
-                            background:#64748b;
-                            width:<?= $width ?>%;
-                            height:22px;
-                        "></div>
-
-                    </div>
+                    <span>
+                        <?= number_format($count) ?>
+                    </span>
 
                 </div>
 
-            <?php endforeach; ?>
+                <div class="analytics-progress-track">
 
-        <?php endif; ?>
-
-    </div>
-
-    <!-- YEAR LEVEL ANALYTICS -->
-
-    <div style="
-        border:1px solid #ddd;
-        border-radius:10px;
-        padding:20px;
-        margin-bottom:30px;
-    ">
-
-        <h3>Enrollment per Year Level</h3>
-
-        <?php
-
-        $maxYear = 0;
-
-        foreach ($yearLevelAnalytics as $item) {
-            $maxYear = max(
-                $maxYear,
-                (int) $item['total_enrollments']
-            );
-        }
-
-        ?>
-
-        <?php if (empty($yearLevelAnalytics)): ?>
-
-            <p>No year-level data available.</p>
-
-        <?php else: ?>
-
-            <?php foreach ($yearLevelAnalytics as $item): ?>
-
-                <?php
-                $count = (int) $item['total_enrollments'];
-                $width = analyticsBarWidth($count, $maxYear);
-                ?>
-
-                <div style="margin-bottom:20px;">
-
-                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        margin-bottom:5px;
-                    ">
-
-                        <strong>
-                            Year <?= htmlspecialchars((string) $item['year_level']) ?>
-                        </strong>
-
-                        <span><?= number_format($count) ?></span>
-
-                    </div>
-
-                    <div style="
-                        background:#eee;
-                        height:22px;
-                        border-radius:5px;
-                        overflow:hidden;
-                    ">
-
-                        <div style="
-                            background:#64748b;
-                            width:<?= $width ?>%;
-                            height:22px;
-                        "></div>
-
-                    </div>
+                    <progress
+                        class="analytics-progress"
+                        value="<?= htmlspecialchars(
+                            (string) $width,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>"
+                        max="100">
+                        <?= number_format($width, 1) ?>%
+                    </progress>
 
                 </div>
 
-            <?php endforeach; ?>
+            </div>
 
-        <?php endif; ?>
+        <?php endforeach; ?>
 
-    </div>
+    <?php endif; ?>
 
-    <!-- SCHOOL YEAR ANALYTICS -->
+</div>
 
-    <div style="
-        border:1px solid #ddd;
-        border-radius:10px;
-        padding:20px;
-        margin-bottom:30px;
-    ">
 
-        <h3>Enrollment per School Year</h3>
 
-        <?php
+<!-- SEMESTER ANALYTICS -->
 
-        $maxSchoolYear = 0;
+<div class="analytics-status-card">
 
-        foreach ($schoolYearAnalytics as $item) {
-            $maxSchoolYear = max(
-                $maxSchoolYear,
-                (int) $item['total_enrollments']
-            );
-        }
+    <h3>Enrollment per Semester</h3>
 
-        ?>
+    <?php
+    $maxSemester = 0;
 
-        <?php if (empty($schoolYearAnalytics)): ?>
+    foreach ($semesterAnalytics as $item) {
+        $maxSemester = max(
+            $maxSemester,
+            (int) $item['total_enrollments']
+        );
+    }
+    ?>
 
-            <p>No school year data available.</p>
+    <?php if (empty($semesterAnalytics)): ?>
 
-        <?php else: ?>
+        <p>No semester data available.</p>
 
-            <?php foreach ($schoolYearAnalytics as $item): ?>
+    <?php else: ?>
 
-                <?php
-                $count = (int) $item['total_enrollments'];
-                $width = analyticsBarWidth($count, $maxSchoolYear);
-                ?>
+        <?php foreach ($semesterAnalytics as $item): ?>
 
-                <div style="margin-bottom:20px;">
+            <?php
+            $count = (int) $item['total_enrollments'];
 
-                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        margin-bottom:5px;
-                    ">
+            $width = $maxSemester > 0
+                ? ($count / $maxSemester) * 100
+                : 0;
 
-                        <strong>
-                            <?= htmlspecialchars($item['school_year']) ?>
-                        </strong>
+            $width = max(0, min(100, $width));
+            ?>
 
-                        <span><?= number_format($count) ?></span>
+            <div class="analytics-status-item">
 
-                    </div>
+                <div class="analytics-status-header">
 
-                    <div style="
-                        background:#eee;
-                        height:22px;
-                        border-radius:5px;
-                        overflow:hidden;
-                    ">
+                    <strong>
+                        <?= htmlspecialchars(
+                            (string) $item['school_year'],
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>
 
-                        <div style="
-                            background:#64748b;
-                            width:<?= $width ?>%;
-                            height:22px;
-                        "></div>
+                        -
 
-                    </div>
+                        <?= htmlspecialchars(
+                            (string) $item['semester_name'],
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>
+                    </strong>
+
+                    <span>
+                        <?= number_format($count) ?>
+                    </span>
 
                 </div>
 
-            <?php endforeach; ?>
+                <div class="analytics-progress-track">
 
-        <?php endif; ?>
-
-    </div>
-
-    <!-- SEMESTER ANALYTICS -->
-
-    <div style="
-        border:1px solid #ddd;
-        border-radius:10px;
-        padding:20px;
-        margin-bottom:30px;
-    ">
-
-        <h3>Enrollment per Semester</h3>
-
-        <?php
-
-        $maxSemester = 0;
-
-        foreach ($semesterAnalytics as $item) {
-            $maxSemester = max(
-                $maxSemester,
-                (int) $item['total_enrollments']
-            );
-        }
-
-        ?>
-
-        <?php if (empty($semesterAnalytics)): ?>
-
-            <p>No semester data available.</p>
-
-        <?php else: ?>
-
-            <?php foreach ($semesterAnalytics as $item): ?>
-
-                <?php
-                $count = (int) $item['total_enrollments'];
-                $width = analyticsBarWidth($count, $maxSemester);
-                ?>
-
-                <div style="margin-bottom:20px;">
-
-                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        margin-bottom:5px;
-                    ">
-
-                        <strong>
-                            <?= htmlspecialchars($item['school_year']) ?>
-                            -
-                            <?= htmlspecialchars($item['semester_name']) ?>
-                        </strong>
-
-                        <span><?= number_format($count) ?></span>
-
-                    </div>
-
-                    <div style="
-                        background:#eee;
-                        height:22px;
-                        border-radius:5px;
-                        overflow:hidden;
-                    ">
-
-                        <div style="
-                            background:#64748b;
-                            width:<?= $width ?>%;
-                            height:22px;
-                        "></div>
-
-                    </div>
+                    <progress
+                        class="analytics-progress"
+                        value="<?= htmlspecialchars(
+                            (string) $width,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>"
+                        max="100">
+                        <?= number_format($width, 1) ?>%
+                    </progress>
 
                 </div>
 
-            <?php endforeach; ?>
+            </div>
 
-        <?php endif; ?>
+        <?php endforeach; ?>
 
-    </div>
+    <?php endif; ?>
+
+</div>
+
 
     <!-- PRINT -->
 
@@ -477,5 +453,60 @@ function analyticsBarWidth(float $value, float $max): float
     }
 
 }
+
+
+
+/* ENROLLMENT STATUS DISTRIBUTION */
+
+.analytics-status-card {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.analytics-status-item {
+    margin-bottom: 20px;
+}
+
+.analytics-status-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    gap: 10px;
+}
+
+.analytics-progress-track {
+    width: 100%;
+}
+
+.analytics-progress {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    height: 22px;
+    border: none;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #eee;
+}
+
+.analytics-progress::-webkit-progress-bar {
+    background: #eee;
+    border-radius: 5px;
+}
+
+.analytics-progress::-webkit-progress-value {
+    background: #64748b;
+    border-radius: 5px;
+}
+
+.analytics-progress::-moz-progress-bar {
+    background: #64748b;
+    border-radius: 5px;
+}
+
+
 
 </style>
