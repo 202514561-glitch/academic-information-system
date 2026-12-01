@@ -1,5 +1,5 @@
-<?php
 
+<?php
 
 class Enrollment
 {
@@ -469,6 +469,75 @@ class Enrollment
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$studentId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // ==========================================
+    // STUDENT PORTAL: MY ENROLLMENT
+    // Retrieves only the enrollments linked to
+    // the logged-in user's student account.
+    // ==========================================
+
+    public function getMyEnrollments(int $userId): array
+    {
+        $sql = "SELECT
+                    enrollments.enrollment_id,
+                    enrollments.enrollment_date,
+                    enrollments.enrollment_status,
+                    sections.section_code,
+                    semesters.semester_name,
+                    school_years.school_year,
+
+                    GROUP_CONCAT(
+                        DISTINCT CONCAT(
+                            subjects.subject_code,
+                            ' - ',
+                            subjects.subject_name,
+                            ' (',
+                            subjects.units,
+                            ' units)'
+                        )
+                        ORDER BY subjects.subject_code
+                        SEPARATOR ', '
+                    ) AS enrolled_subjects,
+
+                    COALESCE(SUM(subjects.units), 0) AS total_units
+
+                FROM students
+
+                INNER JOIN enrollments
+                    ON students.student_id = enrollments.student_id
+
+                INNER JOIN sections
+                    ON enrollments.section_id = sections.section_id
+
+                INNER JOIN semesters
+                    ON enrollments.semester_id = semesters.semester_id
+
+                INNER JOIN school_years
+                    ON semesters.school_year_id = school_years.school_year_id
+
+                LEFT JOIN enrollment_details
+                    ON enrollments.enrollment_id = enrollment_details.enrollment_id
+
+                LEFT JOIN subjects
+                    ON enrollment_details.subject_id = subjects.subject_id
+
+                WHERE students.user_id = ?
+
+                GROUP BY
+                    enrollments.enrollment_id,
+                    enrollments.enrollment_date,
+                    enrollments.enrollment_status,
+                    sections.section_code,
+                    semesters.semester_name,
+                    school_years.school_year
+
+                ORDER BY enrollments.enrollment_date DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

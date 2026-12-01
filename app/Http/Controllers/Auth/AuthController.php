@@ -1,7 +1,6 @@
 
 <?php
 
-
 class AuthController extends \BaseController
 {
     public function login(): void
@@ -10,33 +9,27 @@ class AuthController extends \BaseController
             session_start();
         }
 
-        // Display login page
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $this->view('auth/login', [
                 'title' => 'Login - AIS'
             ]);
-
             return;
         }
 
-        // Get login credentials
         $identifier = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
-        // Check empty fields
         if ($identifier === '' || $password === '') {
             $this->view('auth/login', [
                 'title' => 'Login - AIS',
                 'error' => 'Please enter your username/email and password.'
             ]);
-
             return;
         }
 
         try {
             $db = \Database::connect();
 
-            // Find user by username or email
             $sql = "SELECT user_id, role_id, username, email,
                            password, account_status
                     FROM users
@@ -45,14 +38,14 @@ class AuthController extends \BaseController
                     LIMIT 1";
 
             $stmt = $db->prepare($sql);
+
             $stmt->execute([
                 ':username' => $identifier,
                 ':email' => $identifier
             ]);
 
-            $user = $stmt->fetch();
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            // Verify account and password
             if (
                 !$user ||
                 !password_verify($password, $user['password'])
@@ -61,29 +54,24 @@ class AuthController extends \BaseController
                     'title' => 'Login - AIS',
                     'error' => 'Invalid username/email or password.'
                 ]);
-
                 return;
             }
 
-            // Check account status
             if ($user['account_status'] !== 'active') {
                 $this->view('auth/login', [
                     'title' => 'Login - AIS',
                     'error' => 'Your account is not active.'
                 ]);
-
                 return;
             }
 
-            // Create secure session
             session_regenerate_id(true);
 
-            $_SESSION['user_id'] = $user['user_id'];
-            $_SESSION['role_id'] = $user['role_id'];
+            $_SESSION['user_id'] = (int) $user['user_id'];
+            $_SESSION['role_id'] = (int) $user['role_id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['email'] = $user['email'];
 
-            // Redirect after successful login
             header('Location: /AIS/dashboard');
             exit;
 
@@ -96,36 +84,32 @@ class AuthController extends \BaseController
             ]);
         }
     }
-   
+
     public function logout(): void
     {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        $_SESSION = [];
+
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
+        }
+
+        session_destroy();
+
+        header('Location: /AIS/login');
+        exit;
     }
-
-    // Clear all session data
-    $_SESSION = [];
-
-    // Remove session cookie
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'],
-            $params['secure'],
-            $params['httponly']
-        );
-    }
-
-    // Destroy the session
-    session_destroy();
-
-    // Redirect to Login page
-    header('Location: /AIS/login');
-    exit;
-   }
 }

@@ -1,82 +1,150 @@
+
 <?php
 
-
-
 $router = new \Router();
+
+// ==========================================
+// CONTROLLER INSTANCES
+// ==========================================
 
 $homeController = new \HomeController();
 $authController = new \AuthController();
 $dashboardController = new \DashboardController();
+
 $studentController = new \StudentController();
+$studentPortalController = new \StudentPortalController();
 $departmentController = new \DepartmentController();
 $programController = new \ProgramController();
 $subjectController = new \SubjectController();
 $curriculumController = new \CurriculumController();
+
 $classScheduleController = new \ClassScheduleController();
 $academicCalendarController = new \AcademicCalendarController();
 $gradeController = new \GradeController();
+
 $assessmentController = new \AssessmentController();
 $paymentController = new \PaymentController();
 $receiptController = new \ReceiptController();
 $balanceMonitoringController = new \BalanceMonitoringController();
 $paymentHistoryController = new \PaymentHistoryController();
 
+// ==========================================
+// CENTRALIZED ROLE PROTECTION
+// ==========================================
 
+$registerGet = function (
+    string $path,
+    array $allowedRoles,
+    callable $action
+) use ($router): void {
 
-// Home route (Public)
+    $router->get($path, function () use ($allowedRoles, $action) {
+        \RoleMiddleware::handle($allowedRoles);
+        $action();
+    });
+};
+
+$registerPost = function (
+    string $path,
+    array $allowedRoles,
+    callable $action
+) use ($router): void {
+
+    $router->post($path, function () use ($allowedRoles, $action) {
+        \RoleMiddleware::handle($allowedRoles);
+        $action();
+    });
+};
+
+// ==========================================
+// PUBLIC ROUTES
+// ==========================================
+
 $router->get('/', function () use ($homeController) {
     $homeController->index();
 });
 
-// About route (Public)
 $router->get('/about', function () use ($homeController) {
     $homeController->about();
 });
 
-// Login page (Public)
 $router->get('/login', function () use ($authController) {
     $authController->login();
 });
 
-// Process login
 $router->post('/login', function () use ($authController) {
     $authController->login();
 });
 
-// Admin Dashboard (Protected)
-$router->get('/dashboard', function () use ($dashboardController) {
-    \AuthMiddleware::handle();
+// ==========================================
+// DASHBOARD
+// ALL AUTHENTICATED ROLES
+// ==========================================
+
+$registerGet('/dashboard', [1, 2, 3, 4, 5, 6], function () use ($dashboardController) {
     $dashboardController->index();
 });
 
-// Logout route
 $router->post('/logout', function () use ($authController) {
+    \AuthMiddleware::handle();
     $authController->logout();
 });
 
-// Student Management
-$router->get('/students', function () use ($studentController) {
-    \AuthMiddleware::handle();
+// ==========================================
+// USER MANAGEMENT
+// SUPER ADMINISTRATOR ONLY
+// ROLE ID: 1
+// ==========================================
+
+$registerGet('/users', [1], function () {
+    (new \UserController())->index();
+});
+
+$registerGet('/users/create', [1], function () {
+    (new \UserController())->create();
+});
+
+$registerPost('/users/store', [1], function () {
+    (new \UserController())->store();
+});
+
+$registerGet('/users/edit', [1], function () {
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($id <= 0) {
+        http_response_code(400);
+        exit('Invalid user ID.');
+    }
+
+    (new \UserController())->edit($id);
+});
+
+$registerPost('/users/update', [1], function () {
+    (new \UserController())->update();
+});
+
+$registerPost('/users/deactivate', [1], function () {
+    (new \UserController())->deactivate();
+});
+
+// ==========================================
+// STUDENT MANAGEMENT
+// ROLE IDs: 1, 2
+// ==========================================
+
+$registerGet('/students', [1, 2], function () use ($studentController) {
     $studentController->index();
 });
 
-
-// Add Student Page
-$router->get('/students/create', function () use ($studentController) {
-    \AuthMiddleware::handle();
+$registerGet('/students/create', [1, 2], function () use ($studentController) {
     $studentController->create();
 });
 
-// Store New Student
-$router->post('/students/store', function () use ($studentController) {
-    \AuthMiddleware::handle();
+$registerPost('/students/store', [1, 2], function () use ($studentController) {
     $studentController->store();
 });
 
-// View Student Details
-$router->get('/students/show', function () use ($studentController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/students/show', [1, 2], function () use ($studentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -87,10 +155,7 @@ $router->get('/students/show', function () use ($studentController) {
     $studentController->show($id);
 });
 
-// Edit Student Page
-$router->get('/students/edit', function () use ($studentController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/students/edit', [1, 2], function () use ($studentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -101,10 +166,7 @@ $router->get('/students/edit', function () use ($studentController) {
     $studentController->edit($id);
 });
 
-// Update Student
-$router->post('/students/update', function () use ($studentController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/students/update', [1, 2], function () use ($studentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -115,10 +177,7 @@ $router->post('/students/update', function () use ($studentController) {
     $studentController->update($id);
 });
 
-// Delete Student
-$router->post('/students/delete', function () use ($studentController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/students/delete', [1, 2], function () use ($studentController) {
     $id = (int) ($_POST['student_id'] ?? 0);
 
     if ($id <= 0) {
@@ -129,28 +188,24 @@ $router->post('/students/delete', function () use ($studentController) {
     $studentController->delete($id);
 });
 
-// Department Management
-$router->get('/departments', function () use ($departmentController) {
-    \AuthMiddleware::handle();
+// ==========================================
+// DEPARTMENT MANAGEMENT
+// ROLE IDs: 1, 3
+// ==========================================
+
+$registerGet('/departments', [1, 3], function () use ($departmentController) {
     $departmentController->index();
 });
 
-// Add Department Page
-$router->get('/departments/create', function () use ($departmentController) {
-    \AuthMiddleware::handle();
+$registerGet('/departments/create', [1, 3], function () use ($departmentController) {
     $departmentController->create();
 });
 
-// Store New Department
-$router->post('/departments/store', function () use ($departmentController) {
-    \AuthMiddleware::handle();
+$registerPost('/departments/store', [1, 3], function () use ($departmentController) {
     $departmentController->store();
 });
 
-// Edit Department Page
-$router->get('/departments/edit', function () use ($departmentController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/departments/edit', [1, 3], function () use ($departmentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -161,10 +216,7 @@ $router->get('/departments/edit', function () use ($departmentController) {
     $departmentController->edit($id);
 });
 
-// Update Department
-$router->post('/departments/update', function () use ($departmentController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/departments/update', [1, 3], function () use ($departmentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -175,10 +227,7 @@ $router->post('/departments/update', function () use ($departmentController) {
     $departmentController->update($id);
 });
 
-// Delete Department
-$router->post('/departments/delete', function () use ($departmentController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/departments/delete', [1, 3], function () use ($departmentController) {
     $id = (int) ($_POST['department_id'] ?? 0);
 
     if ($id <= 0) {
@@ -189,28 +238,24 @@ $router->post('/departments/delete', function () use ($departmentController) {
     $departmentController->delete($id);
 });
 
-// Program Management
-$router->get('/programs', function () use ($programController) {
-    \AuthMiddleware::handle();
+// ==========================================
+// PROGRAM MANAGEMENT
+// ROLE IDs: 1, 3
+// ==========================================
+
+$registerGet('/programs', [1, 3], function () use ($programController) {
     $programController->index();
 });
 
-// Add Program Page
-$router->get('/programs/create', function () use ($programController) {
-    \AuthMiddleware::handle();
+$registerGet('/programs/create', [1, 3], function () use ($programController) {
     $programController->create();
 });
 
-// Store New Program
-$router->post('/programs/store', function () use ($programController) {
-    \AuthMiddleware::handle();
+$registerPost('/programs/store', [1, 3], function () use ($programController) {
     $programController->store();
 });
 
- // Edit Program Page
-$router->get('/programs/edit', function () use ($programController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/programs/edit', [1, 3], function () use ($programController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -221,11 +266,8 @@ $router->get('/programs/edit', function () use ($programController) {
     $programController->edit($id);
 });
 
-// Update Program
-$router->post('/programs/update', function () use ($programController) {
-    \AuthMiddleware::handle();
-
-    $id = (int) ($_GET['id'] ?? 0);
+$registerPost('/programs/update', [1, 3], function () use ($programController) {
+    $id = (int) ($_POST['program_id'] ?? $_GET['id'] ?? 0);
 
     if ($id <= 0) {
         header('Location: /AIS/programs');
@@ -235,11 +277,8 @@ $router->post('/programs/update', function () use ($programController) {
     $programController->update($id);
 });
 
- // Delete Program
-$router->post('/programs/delete', function () use ($programController) {
-    \AuthMiddleware::handle();
-
-    $id = (int) ($_POST['program_id'] ?? 0);
+$registerPost('/programs/delete', [1, 3], function () use ($programController) {
+    $id = (int) ($_POST['program_id'] ?? $_GET['id'] ?? 0);
 
     if ($id <= 0) {
         header('Location: /AIS/programs');
@@ -249,129 +288,115 @@ $router->post('/programs/delete', function () use ($programController) {
     $programController->delete($id);
 });
 
-// Subject Management
-$router->get('/subjects', function () use ($subjectController) {
-    \AuthMiddleware::handle();
+// ==========================================
+// SUBJECT MANAGEMENT
+// ROLE IDs: 1, 3
+// ==========================================
+
+$registerGet('/subjects', [1, 3], function () use ($subjectController) {
     $subjectController->index();
 });
 
-
-$router->get('/subjects/create', function () use ($subjectController) {
-    \AuthMiddleware::handle();
+$registerGet('/subjects/create', [1, 3], function () use ($subjectController) {
     $subjectController->create();
 });
 
-$router->post('/subjects/store', function () use ($subjectController) {
-    \AuthMiddleware::handle();
+$registerPost('/subjects/store', [1, 3], function () use ($subjectController) {
     $subjectController->store();
 });
 
-$router->get('/subjects/edit', function () use ($subjectController) {
-    \AuthMiddleware::handle();
+$registerGet('/subjects/edit', [1, 3], function () use ($subjectController) {
     $subjectController->edit();
 });
 
-$router->post('/subjects/update', function () use ($subjectController) {
-    \AuthMiddleware::handle();
+$registerPost('/subjects/update', [1, 3], function () use ($subjectController) {
     $subjectController->update();
 });
 
-$router->post('/subjects/delete', function () use ($subjectController) {
-    \AuthMiddleware::handle();
+$registerPost('/subjects/delete', [1, 3], function () use ($subjectController) {
     $subjectController->delete();
 });
 
+// ==========================================
+// ENROLLMENT MANAGEMENT
+// ROLE IDs: 1, 2
+// ==========================================
 
-// Enrollment Management
-
-$router->get('/enrollments', function () {
+$registerGet('/enrollments', [1, 2], function () {
     (new \EnrollmentController())->index();
 });
 
-$router->get('/enrollments/create', function () {
+$registerGet('/enrollments/create', [1, 2], function () {
     (new \EnrollmentController())->create();
 });
 
-$router->post('/enrollments/store', function () {
+$registerPost('/enrollments/store', [1, 2], function () {
     (new \EnrollmentController())->store();
 });
 
-$router->get('/enrollments/show', function () {
+$registerGet('/enrollments/show', [1, 2], function () {
     (new \EnrollmentController())->show();
 });
 
-$router->post('/enrollments/update-status', function () {
+$registerPost('/enrollments/update-status', [1, 2], function () {
     (new \EnrollmentController())->updateStatus();
 });
 
-$router->get('/enrollments/edit', function () {
+$registerGet('/enrollments/edit', [1, 2], function () {
     (new \EnrollmentController())->edit();
 });
 
-$router->post('/enrollments/update', function () {
+$registerPost('/enrollments/update', [1, 2], function () {
     (new \EnrollmentController())->update();
 });
 
+// ==========================================
+// SECTION MANAGEMENT
+// ROLE IDs: 1, 3
+// ==========================================
 
- // Section Management
-
-$router->get('/sections', function () {
-    \AuthMiddleware::handle();
+$registerGet('/sections', [1, 3], function () {
     (new \SectionController())->index();
 });
 
-$router->get('/sections/create', function () {
-    \AuthMiddleware::handle();
+$registerGet('/sections/create', [1, 3], function () {
     (new \SectionController())->create();
 });
 
-$router->post('/sections/store', function () {
-    \AuthMiddleware::handle();
+$registerPost('/sections/store', [1, 3], function () {
     (new \SectionController())->store();
 });
 
-$router->get('/sections/edit', function () {
-    \AuthMiddleware::handle();
+$registerGet('/sections/edit', [1, 3], function () {
     (new \SectionController())->edit();
 });
 
-$router->post('/sections/update', function () {
-    \AuthMiddleware::handle();
+$registerPost('/sections/update', [1, 3], function () {
     (new \SectionController())->update();
 });
 
-$router->post('/sections/delete', function () {
-    \AuthMiddleware::handle();
+$registerPost('/sections/delete', [1, 3], function () {
     (new \SectionController())->delete();
 });
 
+// ==========================================
+// CURRICULUM MANAGEMENT
+// ROLE IDs: 1, 3
+// ==========================================
 
-
-
-// Curriculum Management
-
-// Display Curriculum
-$router->get('/curriculum', function () use ($curriculumController) {
-    \AuthMiddleware::handle();
+$registerGet('/curriculum', [1, 3], function () use ($curriculumController) {
     $curriculumController->index();
 });
 
-// Add Curriculum Page
-$router->get('/curriculum/create', function () use ($curriculumController) {
-    \AuthMiddleware::handle();
+$registerGet('/curriculum/create', [1, 3], function () use ($curriculumController) {
     $curriculumController->create();
 });
 
-// Store Curriculum
-$router->post('/curriculum/store', function () use ($curriculumController) {
-    \AuthMiddleware::handle();
+$registerPost('/curriculum/store', [1, 3], function () use ($curriculumController) {
     $curriculumController->store();
 });
 
-// Edit Curriculum Page
-$router->get('/curriculum/edit', function () use ($curriculumController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/curriculum/edit', [1, 3], function () use ($curriculumController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -382,10 +407,7 @@ $router->get('/curriculum/edit', function () use ($curriculumController) {
     $curriculumController->edit($id);
 });
 
-// Update Curriculum
-$router->post('/curriculum/update', function () use ($curriculumController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/curriculum/update', [1, 3], function () use ($curriculumController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -396,10 +418,7 @@ $router->post('/curriculum/update', function () use ($curriculumController) {
     $curriculumController->update($id);
 });
 
-// Delete Curriculum
-$router->post('/curriculum/delete', function () use ($curriculumController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/curriculum/delete', [1, 3], function () use ($curriculumController) {
     $id = (int) ($_POST['curriculum_id'] ?? 0);
 
     if ($id <= 0) {
@@ -409,137 +428,120 @@ $router->post('/curriculum/delete', function () use ($curriculumController) {
 
     $curriculumController->delete($id);
 });
-// Class Scheduling Management
 
-// Display Class Schedules
-$router->get('/class-schedules', function () use ($classScheduleController) {
+// ==========================================
+// CLASS SCHEDULING MANAGEMENT
+// ROLE IDs: 1, 3, 4
+// ==========================================
+
+$registerGet('/class-schedules', [1, 3, 4], function () use ($classScheduleController) {
     $classScheduleController->index();
 });
 
-// Add Class Schedule Page
-$router->get('/class-schedules/create', function () use ($classScheduleController) {
+$registerGet('/class-schedules/create', [1, 3], function () use ($classScheduleController) {
     $classScheduleController->create();
 });
 
-// Store New Class Schedule
-$router->post('/class-schedules/store', function () use ($classScheduleController) {
+$registerPost('/class-schedules/store', [1, 3], function () use ($classScheduleController) {
     $classScheduleController->store();
 });
 
-// Edit Class Schedule Page
-$router->get('/class-schedules/edit', function () use ($classScheduleController) {
+$registerGet('/class-schedules/edit', [1, 3], function () use ($classScheduleController) {
     $classScheduleController->edit();
 });
 
-// Update Class Schedule
-$router->post('/class-schedules/update', function () use ($classScheduleController) {
+$registerPost('/class-schedules/update', [1, 3], function () use ($classScheduleController) {
     $classScheduleController->update();
 });
 
-// Delete Class Schedule
-$router->post('/class-schedules/delete', function () use ($classScheduleController) {
+$registerPost('/class-schedules/delete', [1, 3], function () use ($classScheduleController) {
     $classScheduleController->delete();
 });
-// Academic Calendar Management
 
-// Display Academic Calendar
-$router->get('/academic-calendar', function () use ($academicCalendarController) {
+// ==========================================
+// ACADEMIC CALENDAR MANAGEMENT
+// ROLE IDs: 1, 3
+// ==========================================
+
+$registerGet('/academic-calendar', [1, 3], function () use ($academicCalendarController) {
     $academicCalendarController->index();
 });
 
-// Add Academic Event Page
-$router->get('/academic-calendar/create', function () use ($academicCalendarController) {
+$registerGet('/academic-calendar/create', [1, 3], function () use ($academicCalendarController) {
     $academicCalendarController->create();
 });
 
-// Store New Academic Event
-$router->post('/academic-calendar/store', function () use ($academicCalendarController) {
+$registerPost('/academic-calendar/store', [1, 3], function () use ($academicCalendarController) {
     $academicCalendarController->store();
 });
 
-// Edit Academic Event Page
-$router->get('/academic-calendar/edit', function () use ($academicCalendarController) {
+$registerGet('/academic-calendar/edit', [1, 3], function () use ($academicCalendarController) {
     $academicCalendarController->edit();
 });
 
-// Update Academic Event
-$router->post('/academic-calendar/update', function () use ($academicCalendarController) {
+$registerPost('/academic-calendar/update', [1, 3], function () use ($academicCalendarController) {
     $academicCalendarController->update();
 });
 
-// Delete Academic Event
-$router->post('/academic-calendar/delete', function () use ($academicCalendarController) {
+$registerPost('/academic-calendar/delete', [1, 3], function () use ($academicCalendarController) {
     $academicCalendarController->delete();
 });
-// Grade Management
 
-// Display Grades
-$router->get('/grades', function () use ($gradeController) {
+// ==========================================
+// GRADE MANAGEMENT
+// ROLE IDs: 1, 3, 4
+// ==========================================
+
+$registerGet('/grades', [1, 3, 4], function () use ($gradeController) {
     $gradeController->index();
 });
 
-// Grade Encoding Page
-$router->get('/grades/create', function () use ($gradeController) {
+$registerGet('/grades/create', [1, 3, 4], function () use ($gradeController) {
     $gradeController->create();
 });
 
-// Store Grade
-$router->post('/grades/store', function () use ($gradeController) {
+$registerPost('/grades/store', [1, 3, 4], function () use ($gradeController) {
     $gradeController->store();
 });
 
-// Edit Grade Page
-$router->get('/grades/edit', function () use ($gradeController) {
+$registerGet('/grades/edit', [1, 3, 4], function () use ($gradeController) {
     $gradeController->edit();
 });
 
-// Update Grade
-$router->post('/grades/update', function () use ($gradeController) {
+$registerPost('/grades/update', [1, 3, 4], function () use ($gradeController) {
     $gradeController->update();
 });
 
-// Delete Grade
-$router->post('/grades/delete', function () use ($gradeController) {
+$registerPost('/grades/delete', [1, 3], function () use ($gradeController) {
     $gradeController->delete();
 });
 
-// Academic Standing
-$router->get('/grades/academic-standing', function () use ($gradeController) {
+$registerGet('/grades/academic-standing', [1, 3, 4], function () use ($gradeController) {
     $gradeController->academicStanding();
 });
 
-// Report of Grades
-$router->get('/grades/report-of-grades', function () use ($gradeController) {
+$registerGet('/grades/report-of-grades', [1, 3, 4], function () use ($gradeController) {
     $gradeController->reportOfGrades();
 });
 
-// Assessment of Fees
+// ==========================================
+// ASSESSMENT OF FEES
+// ROLE IDs: 1, 6
+// ==========================================
 
-// Create Assessment Controller
-$assessmentController = new \AssessmentController();
-
-// Display Assessments
-$router->get('/assessments', function () use ($assessmentController) {
-    \AuthMiddleware::handle();
+$registerGet('/assessments', [1, 6], function () use ($assessmentController) {
     $assessmentController->index();
 });
 
-// Add Assessment Page
-$router->get('/assessments/create', function () use ($assessmentController) {
-    \AuthMiddleware::handle();
+$registerGet('/assessments/create', [1, 6], function () use ($assessmentController) {
     $assessmentController->create();
 });
 
-// Store Assessment
-$router->post('/assessments/store', function () use ($assessmentController) {
-    \AuthMiddleware::handle();
+$registerPost('/assessments/store', [1, 6], function () use ($assessmentController) {
     $assessmentController->store();
 });
 
-// Edit Assessment Page
-$router->get('/assessments/edit', function () use ($assessmentController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/assessments/edit', [1, 6], function () use ($assessmentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -550,10 +552,7 @@ $router->get('/assessments/edit', function () use ($assessmentController) {
     $assessmentController->edit();
 });
 
-// Update Assessment
-$router->post('/assessments/update', function () use ($assessmentController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/assessments/update', [1, 6], function () use ($assessmentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -564,32 +563,28 @@ $router->post('/assessments/update', function () use ($assessmentController) {
     $assessmentController->update();
 });
 
-// Delete Assessment
-$router->post('/assessments/delete', function () use ($assessmentController) {
-    \AuthMiddleware::handle();
+$registerPost('/assessments/delete', [1, 6], function () use ($assessmentController) {
     $assessmentController->delete();
 });
 
-// Payment Management Routes
+// ==========================================
+// PAYMENT MANAGEMENT
+// ROLE IDs: 1, 6
+// ==========================================
 
-$router->get('/payments', function () use ($paymentController) {
-    \AuthMiddleware::handle();
+$registerGet('/payments', [1, 6], function () use ($paymentController) {
     $paymentController->index();
 });
 
-$router->get('/payments/create', function () use ($paymentController) {
-    \AuthMiddleware::handle();
+$registerGet('/payments/create', [1, 6], function () use ($paymentController) {
     $paymentController->create();
 });
 
-$router->post('/payments/store', function () use ($paymentController) {
-    \AuthMiddleware::handle();
+$registerPost('/payments/store', [1, 6], function () use ($paymentController) {
     $paymentController->store();
 });
 
-$router->get('/payments/edit', function () use ($paymentController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/payments/edit', [1, 6], function () use ($paymentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -600,9 +595,7 @@ $router->get('/payments/edit', function () use ($paymentController) {
     $paymentController->edit();
 });
 
-$router->post('/payments/update', function () use ($paymentController) {
-    \AuthMiddleware::handle();
-
+$registerPost('/payments/update', [1, 6], function () use ($paymentController) {
     $id = (int) ($_GET['id'] ?? 0);
 
     if ($id <= 0) {
@@ -613,60 +606,69 @@ $router->post('/payments/update', function () use ($paymentController) {
     $paymentController->update();
 });
 
-$router->post('/payments/delete', function () use ($paymentController) {
-    \AuthMiddleware::handle();
+$registerPost('/payments/delete', [1, 6], function () use ($paymentController) {
     $paymentController->delete();
 });
 
-// Official Receipt PDF
-
-$router->get('/payments/receipt', function () use ($receiptController) {
-    \AuthMiddleware::handle();
-
+$registerGet('/payments/receipt', [1, 6], function () use ($receiptController) {
     $receiptController->generate();
 });
 
-// Balance Monitoring
-
-$router->get('/payments/balance-monitoring', function () use ($balanceMonitoringController) {
-    \AuthMiddleware::handle();
+$registerGet('/payments/balance-monitoring', [1, 6], function () use ($balanceMonitoringController) {
     $balanceMonitoringController->index();
 });
 
-// Payment History
-$router->get('/payments/history', function () use ($paymentHistoryController) {
-    \AuthMiddleware::handle();
+$registerGet('/payments/history', [1, 6], function () use ($paymentHistoryController) {
     $paymentHistoryController->index();
 });
 
+// ==========================================
+// REPORTS & ANALYTICS
+// ==========================================
 
-
-// Reports & Analytics - Student Enrollment Report
-
-$router->get('/reports/enrollment', function () {
+$registerGet('/reports/enrollment', [1, 2, 3], function () {
     (new \EnrollmentReportController())->index();
 });
 
-
- // Reports & Analytics - Student Masterlist Report
-
-$router->get('/reports/masterlist', function () {
+$registerGet('/reports/masterlist', [1, 2, 3], function () {
     (new \StudentMasterlistReportController())->index();
 });
 
-
- // Reports & Analytics - Grade Report
-
-$router->get('/reports/grades', function () {
+$registerGet('/reports/grades', [1, 3, 4], function () {
     (new \GradeReportController())->index();
 });
 
-$router->get('/reports/financial', function () {
+$registerGet('/reports/financial', [1, 6], function () {
     (new \FinancialReportController())->index();
 });
 
-$router->get('/reports/analytics', function () {
+$registerGet('/reports/analytics', [1, 2, 3, 6], function () {
     (new \EnrollmentAnalyticsController())->index();
 });
+
+// ==========================================
+// STUDENT PORTAL
+// STUDENT ROLE ONLY
+// ROLE ID: 5
+// ==========================================
+
+// My Profile
+$registerGet('/student-portal/profile', [5], function () use ($studentPortalController) {
+    $studentPortalController->profile();
+});
+
+// My Enrollment
+$registerGet('/student-portal/enrollments', [5], function () use ($studentPortalController) {
+    $studentPortalController->enrollments();
+});
+
+// My Grades
+$registerGet('/student-portal/grades', [5], function () use ($studentPortalController) {
+    $studentPortalController->grades();
+});
+
+// ==========================================
+// RETURN ROUTER
+// ==========================================
 
 return $router;

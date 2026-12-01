@@ -7,6 +7,9 @@ class BaseController
     {
         extract($data);
 
+        // Convert dot notation into directory separators.
+        $view = str_replace('.', DIRECTORY_SEPARATOR, $view);
+
         $viewPath = BASE_PATH . '/resources/views/' . $view . '.php';
         $layoutPath = BASE_PATH . '/resources/views/layouts/main.php';
 
@@ -16,12 +19,18 @@ class BaseController
             return;
         }
 
-        // Capture the view content
+        if (!file_exists($layoutPath)) {
+            http_response_code(500);
+            echo "Main layout file not found.";
+            return;
+        }
+
+        // Capture view content
         ob_start();
         require $viewPath;
         $content = ob_get_clean();
 
-        // Load the main layout
+        // Load main layout
         require $layoutPath;
     }
 }

@@ -1,7 +1,6 @@
 
 <?php
 
-
 class Grade
 {
     private PDO $db;
@@ -246,5 +245,73 @@ class Grade
         ");
 
         return $stmt->execute([$id]);
+    }
+
+    // ==========================================
+    // STUDENT PORTAL - MY GRADES
+    // GET GRADES OF THE LOGGED-IN STUDENT ONLY
+    // ==========================================
+
+    public function getMyGrades(int $userId): array
+    {
+        $sql = "
+            SELECT
+                s.student_number,
+                s.first_name,
+                s.last_name,
+
+                sub.subject_code,
+                sub.subject_name,
+                sub.units,
+
+                sec.section_code,
+
+                sem.semester_name,
+                sy.school_year,
+
+                e.enrollment_status,
+
+                g.midterm,
+                g.final,
+                g.final_grade,
+                g.grade_figure,
+                g.remarks
+
+            FROM students s
+
+            INNER JOIN enrollments e
+                ON s.student_id = e.student_id
+
+            INNER JOIN enrollment_details ed
+                ON e.enrollment_id = ed.enrollment_id
+
+            INNER JOIN subjects sub
+                ON ed.subject_id = sub.subject_id
+
+            INNER JOIN sections sec
+                ON e.section_id = sec.section_id
+
+            INNER JOIN semesters sem
+                ON e.semester_id = sem.semester_id
+
+            INNER JOIN school_years sy
+                ON e.school_year_id = sy.school_year_id
+
+            LEFT JOIN grades g
+                ON ed.enrollment_detail_id = g.enrollment_detail_id
+
+            WHERE s.user_id = ?
+              AND e.enrollment_status = 'approved'
+
+            ORDER BY
+                sy.school_year DESC,
+                sem.semester_name DESC,
+                sub.subject_code ASC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
