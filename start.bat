@@ -1,6 +1,6 @@
 
 @echo off
-title Academic Information System Launcher
+title Academic Information System
 setlocal
 
 echo ==========================================
@@ -8,81 +8,65 @@ echo       ACADEMIC INFORMATION SYSTEM
 echo ==========================================
 echo.
 
-REM Get AIS directory automatically
-set "AIS_DIR=%~dp0"
-cd /d "%AIS_DIR%"
+REM FIXED AIS PROJECT DIRECTORY
+set "AIS_DIR=E:\Academic-Information-System\AIS"
 
-REM Find PHP executable
-if exist "%AIS_DIR%tools\php\php.exe" (
-    set "PHP_EXE=%AIS_DIR%tools\php\php.exe"
-    goto PHP_FOUND
-)
+REM FIXED PHP EXECUTABLE
+set "PHP_EXE=C:\php-8.5.11\php.exe"
 
-if exist "%AIS_DIR%php\php.exe" (
-    set "PHP_EXE=%AIS_DIR%php\php.exe"
-    goto PHP_FOUND
-)
-
-if exist "C:\php-8.5.11\php.exe" (
-    set "PHP_EXE=C:\php-8.5.11\php.exe"
-    goto PHP_FOUND
-)
-
-where php.exe >nul 2>&1
-if not errorlevel 1 (
-    for /f "delims=" %%I in ('where php.exe') do (
-        set "PHP_EXE=%%I"
-        goto PHP_FOUND
-    )
-)
-
-echo ERROR: PHP was not found!
-pause
-exit /b 1
-
-:PHP_FOUND
-
-echo PHP FOUND:
-echo %PHP_EXE%
-echo.
-
-REM Check server.php
-if not exist "%AIS_DIR%server.php" (
-    echo ERROR: server.php was not found!
+REM CHECK PROJECT DIRECTORY
+if not exist "%AIS_DIR%\server.php" (
+    echo ERROR: server.php not found!
+    echo Directory: %AIS_DIR%
     pause
     exit /b 1
 )
 
-REM Check if port 3000 is already occupied
+REM CHECK PHP
+if not exist "%PHP_EXE%" (
+    echo ERROR: PHP executable not found!
+    echo PHP: %PHP_EXE%
+    pause
+    exit /b 1
+)
+
+echo PHP Version:
+"%PHP_EXE%" -v
+echo.
+
+echo Checking port 3000...
+
+REM CHECK IF SERVER IS ALREADY RUNNING
 powershell -NoProfile -Command "if (Test-NetConnection 127.0.0.1 -Port 3000 -InformationLevel Quiet) { exit 0 } else { exit 1 }"
 
 if not errorlevel 1 (
-    echo AIS server is already running on port 3000.
+    echo AIS server is already running!
     goto OPEN_BROWSER
 )
 
 echo Starting AIS PHP Server...
+echo.
 
-REM Open server in a separate CMD window and keep it open
-start "AIS PHP Server" /D "%AIS_DIR%" cmd /k ""%PHP_EXE%" -S 127.0.0.1:3000 -t "%AIS_DIR%" "%AIS_DIR%server.php""
+REM START PHP SERVER IN A SEPARATE WINDOW
+start "AIS PHP Server" /D "%AIS_DIR%" cmd /k ""%PHP_EXE%" -S 127.0.0.1:3000 -t "%AIS_DIR%" "%AIS_DIR%\server.php""
 
-echo Waiting for PHP server...
-
-timeout /t 3 /nobreak >nul
+echo Waiting for server...
+timeout /t 5 /nobreak >nul
 
 :OPEN_BROWSER
 
-echo Opening AIS in your browser...
+REM OPEN BROWSER
+echo Opening AIS...
 start "" "http://127.0.0.1:3000/"
 
 echo.
 echo ==========================================
-echo          AIS LAUNCHER FINISHED
+echo          AIS IS RUNNING
 echo ==========================================
 echo.
-echo PHP Server: 127.0.0.1:3000
+echo Server: http://127.0.0.1:3000/
 echo Keep the AIS PHP Server window open.
 echo.
-pause
 
+pause
 endlocal
