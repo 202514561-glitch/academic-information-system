@@ -641,4 +641,32 @@ $router->get('/payments/history', function () use ($paymentHistoryController) {
 
 
 
+// Reports & Analytics - Student Enrollment Report
+
+$router->get('/reports/enrollment', function () {
+    (new \EnrollmentReportController())->index();
+});
+
+
+ // Reports & Analytics - Student Masterlist Report
+
+$router->get('/reports/masterlist', function () {
+    (new \StudentMasterlistReportController())->index();
+});
+
+
+ // Reports & Analytics - Grade Report
+
+$router->get('/reports/grades', function () {
+    (new \GradeReportController())->index();
+});
+
+$router->get('/reports/financial', function () {
+    (new \FinancialReportController())->index();
+});
+
+$router->get('/reports/analytics', function () {
+    (new \EnrollmentAnalyticsController())->index();
+});
+
 return $router;
