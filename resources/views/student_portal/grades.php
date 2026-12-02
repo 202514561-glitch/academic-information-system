@@ -39,18 +39,11 @@ function studentGradeStatus($remarks): string
 
 <div class="container-fluid">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2>My Grades</h2>
-            <p class="text-muted">
-                View your academic grades and subject results.
-            </p>
-        </div>
-
-        <a href="/AIS/student-portal/profile"
-           class="btn btn-outline-secondary">
-            Back to Profile
-        </a>
+    <div class="mb-4">
+        <h2>My Grades</h2>
+        <p class="text-muted">
+            View your academic grades and subject results.
+        </p>
     </div>
 
     <?php if (empty($grades)): ?>
@@ -71,7 +64,7 @@ function studentGradeStatus($remarks): string
 
                 <div class="card-header bg-primary text-white">
                     <strong>
-                        <?= htmlspecialchars($groupName) ?>
+                        <?= htmlspecialchars($groupName, ENT_QUOTES, 'UTF-8') ?>
                     </strong>
                 </div>
 
@@ -101,42 +94,42 @@ function studentGradeStatus($remarks): string
 
                                     <tr>
                                         <td>
-                                            <?= htmlspecialchars($grade['subject_code'] ?? '') ?>
+                                            <?= htmlspecialchars($grade['subject_code'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                         </td>
 
                                         <td>
-                                            <?= htmlspecialchars($grade['subject_name'] ?? '') ?>
+                                            <?= htmlspecialchars($grade['subject_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                         </td>
 
                                         <td>
-                                            <?= htmlspecialchars((string) ($grade['units'] ?? '')) ?>
+                                            <?= htmlspecialchars((string) ($grade['units'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                                         </td>
 
                                         <td>
-                                            <?= htmlspecialchars($grade['section_code'] ?? '') ?>
+                                            <?= htmlspecialchars($grade['section_code'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                         </td>
 
                                         <td>
                                             <?= $grade['midterm'] !== null
-                                                ? htmlspecialchars((string) $grade['midterm'])
+                                                ? htmlspecialchars((string) $grade['midterm'], ENT_QUOTES, 'UTF-8')
                                                 : '—' ?>
                                         </td>
 
                                         <td>
                                             <?= $grade['final'] !== null
-                                                ? htmlspecialchars((string) $grade['final'])
+                                                ? htmlspecialchars((string) $grade['final'], ENT_QUOTES, 'UTF-8')
                                                 : '—' ?>
                                         </td>
 
                                         <td>
                                             <?= $grade['final_grade'] !== null
-                                                ? htmlspecialchars((string) $grade['final_grade'])
+                                                ? htmlspecialchars((string) $grade['final_grade'], ENT_QUOTES, 'UTF-8')
                                                 : '—' ?>
                                         </td>
 
                                         <td>
                                             <?= $grade['grade_figure'] !== null
-                                                ? htmlspecialchars((string) $grade['grade_figure'])
+                                                ? htmlspecialchars((string) $grade['grade_figure'], ENT_QUOTES, 'UTF-8')
                                                 : '—' ?>
                                         </td>
 
@@ -155,7 +148,7 @@ function studentGradeStatus($remarks): string
                                                 </span>
                                             <?php else: ?>
                                                 <span class="badge bg-secondary">
-                                                    <?= htmlspecialchars($status) ?>
+                                                    <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
                                                 </span>
                                             <?php endif; ?>
                                         </td>

@@ -14,11 +14,6 @@ function studentPaymentEscape($value): string
 
     <p>View your payment history, receipt numbers, and payment details.</p>
 
-    <a href="/AIS/student-portal/profile"
-       style="display:inline-block; margin-bottom:20px;">
-        &larr; Back to Profile
-    </a>
-
     <?php if (empty($payments)): ?>
 
         <div style="border:1px solid #ddd; border-radius:8px; padding:20px;">

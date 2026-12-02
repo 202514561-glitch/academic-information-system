@@ -14,11 +14,6 @@ function assessmentEscape($value): string
 
     <p>View your assessed school fees, payments, and remaining balance.</p>
 
-    <a href="/AIS/student-portal/profile"
-       style="display:inline-block; margin-bottom:20px;">
-        &larr; Back to Profile
-    </a>
-
     <?php if (empty($assessments)): ?>
 
         <div style="padding:20px; border:1px solid #ddd; border-radius:8px;">
